@@ -1,40 +1,34 @@
-/**
- * Vendored type declarations for the Notion-as-Code runtime.
- * Keep this file in sync with Notion's generated external types.
- */
+// Copied from notion-next src/cli/notionAsCode/notionAsCodeTypes.generated.ts.
+// Do not edit by hand.
 
-// Type definitions for infra as code scripts (external SDK)
+// Type definitions for Notion as Code scripts (external SDK)
 // This file is self-contained with no external imports.
 
-declare const notionIconColors: [
-  "gray",
-  "lightgray",
-  "brown",
-  "yellow",
-  "orange",
-  "green",
-  "blue",
-  "purple",
-  "pink",
-  "red",
-]
+export type NotionIconColor = (readonly [
+	"gray",
+	"lightgray",
+	"brown",
+	"yellow",
+	"orange",
+	"green",
+	"blue",
+	"purple",
+	"pink",
+	"red",
+])[number]
 
-export type NotionIconColor = (typeof notionIconColors)[number]
-
-declare const selectColors: [
-  "default",
-  "gray",
-  "brown",
-  "orange",
-  "yellow",
-  "green",
-  "blue",
-  "purple",
-  "pink",
-  "red",
-]
-
-export type SelectColor = (typeof selectColors)[number]
+export type SelectColor = (readonly [
+	"default",
+	"gray",
+	"brown",
+	"orange",
+	"yellow",
+	"green",
+	"blue",
+	"purple",
+	"pink",
+	"red",
+])[number]
 
 // Opaque types - external consumers should not construct these directly
 // They are returned by the notion helper functions
@@ -45,17 +39,24 @@ export type SelectColor = (typeof selectColors)[number]
  */
 export type MentionToken = unknown
 
-export type ResourceId = string
+export type ResourceId<T extends string = string> = string extends T
+	? string
+	: string & { __resourceIdType?: T }
 
 /**
- * Emoji icon - uses a standard emoji character.
+ * Emoji icon - uses a Unicode emoji or an existing custom emoji name.
+ * Custom emoji names are supported for pages, databases, and data sources.
+ * Names are exact and have no surrounding colons. Missing names fail on apply.
  *
  * @example
  * icon: { type: "emoji", emoji: "📊" }
+ *
+ * @example Existing workspace custom emoji
+ * icon: { type: "emoji", emoji: "party_parrot" }
  */
 export type EmojiIcon = {
-  type: "emoji"
-  emoji: string
+	type: "emoji"
+	emoji: string
 }
 
 /**
@@ -80,17 +81,17 @@ export type EmojiIcon = {
  * icon: { type: "notion_icon", description: "calendar", color: "blue" }
  */
 export type NotionIcon = {
-  type: "notion_icon"
-  /**
-   * Either an exact Notion icon slug (preferred when known) or a
-   * natural-language description used for semantic search.
-   */
-  description: string
-  /**
-   * Optional color for the icon. Defaults to "gray" if not specified.
-   * Available colors: gray, lightgray, brown, yellow, orange, green, blue, purple, pink, red
-   */
-  color?: NotionIconColor
+	type: "notion_icon"
+	/**
+	 * Either an exact Notion icon slug (preferred when known) or a
+	 * natural-language description used for semantic search.
+	 */
+	description: string
+	/**
+	 * Optional color for the icon. Defaults to "gray" if not specified.
+	 * Available colors: gray, lightgray, brown, yellow, orange, green, blue, purple, pink, red
+	 */
+	color?: NotionIconColor
 }
 
 /**
@@ -112,8 +113,61 @@ export type NotionIcon = {
 export type NotionAsCodeIcon = EmojiIcon | NotionIcon | FileReference
 
 export type Parent = {
-  type: "resourceId"
-  resourceId: ResourceId
+	type: "resourceId"
+	resourceId: ResourceId
+}
+
+/**
+ * An action that can be used by Notion buttons and database automations.
+ * Each action type defines its own configuration.
+ */
+export type AutomationAction =
+	| CreatePageAutomationAction
+	| UpdatePagesAutomationAction
+
+/**
+ * Creates a page in the referenced data source.
+ */
+export type CreatePageAutomationAction = {
+	resourceId: ResourceId<"automation-action">
+	type: "create_page"
+	dataSourceResourceId: ResourceId<"datasource">
+	/**
+	 * Optional resource ID of the template page used to create the new page.
+	 *
+	 * When provided, this template overrides the target data source's default
+	 * template. When omitted, the action uses the data source's default template,
+	 * or creates the page without a template if no default exists.
+	 *
+	 * The referenced page must use `template: true` and belong to the target data
+	 * source.
+	 */
+	templatePageResourceId?: ResourceId<"page">
+}
+
+/**
+ * A fixed property value assigned by an automation action.
+ * Excludes relation arrays, files, verification values, and undefined.
+ * Validation also checks that the target property's type is supported.
+ */
+export type AutomationPropertyValue = string | number | SimpleTextValue
+
+/**
+ * Updates one property on the page that triggered a database automation.
+ * Supports event triggers only. Other properties keep their values.
+ * Supports fixed plain text, title, number, checkbox, select, status, and date values.
+ * Rich text annotations, date reminders, and dynamic values are not supported.
+ */
+export type UpdatePagesAutomationAction = {
+	resourceId: ResourceId<"automation-action">
+	type: "update_pages"
+	/**
+	 * Selects the pages to update. Currently supports only the triggering page.
+	 * TODO: Support specific pages and filtered data sources.
+	 */
+	target: { type: "trigger_page" }
+	propertyResourceId: ResourceId<"property">
+	value: AutomationPropertyValue
 }
 
 /**
@@ -122,13 +176,13 @@ export type Parent = {
  * For example, `{ TU: true, FR: true }` selects Tuesday and Friday.
  */
 export type RecurrenceWeekdays = {
-  MO?: true | undefined
-  TU?: true | undefined
-  WE?: true | undefined
-  TH?: true | undefined
-  FR?: true | undefined
-  SA?: true | undefined
-  SU?: true | undefined
+	MO?: true
+	TU?: true
+	WE?: true
+	TH?: true
+	FR?: true
+	SA?: true
+	SU?: true
 }
 
 /**
@@ -145,93 +199,93 @@ export type MonthlyWeekdayOccurrence = "1st" | "2nd" | "3rd" | "4th" | "last"
  * month, such as the 15th, or a weekday occurrence, such as the second Tuesday.
  */
 export type MonthlyRecurrenceRestriction =
-  | {
-      type: "day_of_month"
-      /** Integer from 1 through 31. Months without this day are skipped. */
-      day: number
-    }
-  | {
-      type: "weekday_of_month"
-      weekday: keyof RecurrenceWeekdays
-      occurrence: MonthlyWeekdayOccurrence
-    }
+	| {
+			type: "day_of_month"
+			/** Integer from 1 through 31. Months without this day are skipped. */
+			day: number
+	  }
+	| {
+			type: "weekday_of_month"
+			weekday: keyof RecurrenceWeekdays
+			occurrence: MonthlyWeekdayOccurrence
+	  }
 
 /**
  * Optional stopping condition for a recurrence schedule.
  */
 export type RecurrenceScheduleEnd =
-  | {
-      type: "date"
-      /**
-       * ISO date or date-time interpreted in the schedule's `timeZone`.
-       *
-       * A date-only value uses the schedule's start time. If the start is also
-       * date-only, both use midnight. A date-time value always uses its own time.
-       */
-      endsAt: string
-    }
-  | {
-      type: "occurrences"
-      /** Integer from 1 through 999. */
-      count: number
-    }
+	| {
+			type: "date"
+			/**
+			 * ISO date or date-time interpreted in the schedule's `timeZone`.
+			 *
+			 * A date-only value uses the schedule's start time. If the start is also
+			 * date-only, both use midnight. A date-time value always uses its own time.
+			 */
+			endsAt: string
+	  }
+	| {
+			type: "occurrences"
+			/** Integer from 1 through 999. */
+			count: number
+	  }
 
 /**
  * Fields shared by every recurrence frequency.
  */
 export type RecurrenceScheduleBase = {
-  /** Positive integer from 1 through 99. */
-  interval: number
-  /**
-   * ISO date or date-time, using the same format accepted by `notion.date()`
-   * and `notion.datetime()`.
-   *
-   * A date-only start uses midnight.
-   *
-   * You can include seconds and milliseconds, but they are ignored and not recorded.
-   */
-  start: string
-  /** IANA timezone such as `America/Los_Angeles`. Required for stable recurrence across daylight-saving changes. */
-  timeZone: string
-  end?: RecurrenceScheduleEnd
+	/** Positive integer from 1 through 99. */
+	interval: number
+	/**
+	 * ISO date or date-time, using the same format accepted by `notion.date()`
+	 * and `notion.datetime()`.
+	 *
+	 * A date-only start uses midnight.
+	 *
+	 * You can include seconds and milliseconds, but they are ignored and not recorded.
+	 */
+	start: string
+	/** IANA timezone such as `America/Los_Angeles`. Required for stable recurrence across daylight-saving changes. */
+	timeZone: string
+	end?: RecurrenceScheduleEnd
 }
 
 /**
  * An hourly recurrence schedule.
  */
 export type HourlyRecurrenceSchedule = RecurrenceScheduleBase & {
-  frequency: "hour"
+	frequency: "hour"
 }
 
 /**
  * A daily recurrence schedule.
  */
 export type DailyRecurrenceSchedule = RecurrenceScheduleBase & {
-  frequency: "day"
+	frequency: "day"
 }
 
 /**
  * A weekly recurrence schedule.
  */
 export type WeeklyRecurrenceSchedule = RecurrenceScheduleBase & {
-  frequency: "week"
-  /** At least one weekday must be set to `true`. */
-  weekdays: RecurrenceWeekdays
+	frequency: "week"
+	/** At least one weekday must be set to `true`. */
+	weekdays: RecurrenceWeekdays
 }
 
 /**
  * A monthly recurrence schedule.
  */
 export type MonthlyRecurrenceSchedule = RecurrenceScheduleBase & {
-  frequency: "month"
-  monthlyRestriction: MonthlyRecurrenceRestriction
+	frequency: "month"
+	monthlyRestriction: MonthlyRecurrenceRestriction
 }
 
 /**
  * A yearly recurrence schedule.
  */
 export type YearlyRecurrenceSchedule = RecurrenceScheduleBase & {
-  frequency: "year"
+	frequency: "year"
 }
 
 /**
@@ -264,10 +318,21 @@ export type YearlyRecurrenceSchedule = RecurrenceScheduleBase & {
  *
  */
 export type DatabaseTemplateRecurrenceSchedule =
-  | DailyRecurrenceSchedule
-  | WeeklyRecurrenceSchedule
-  | MonthlyRecurrenceSchedule
-  | YearlyRecurrenceSchedule
+	| DailyRecurrenceSchedule
+	| WeeklyRecurrenceSchedule
+	| MonthlyRecurrenceSchedule
+	| YearlyRecurrenceSchedule
+
+/**
+ * Shared action type and target.
+ * Each action supplies its own resource ID, property resource ID, and value.
+ */
+export type UpdatePagesActionConfig = Omit<
+	UpdatePagesAutomationAction,
+	"resourceId" | "propertyResourceId" | "value"
+>
+
+export type DatabaseRecurrenceSchedule = DatabaseTemplateRecurrenceSchedule
 
 /**
  * Arguments for creating a page.
@@ -281,152 +346,155 @@ export type DatabaseTemplateRecurrenceSchedule =
  * for permission safety reasons.
  */
 export type PageIntent = {
-  resourceId: ResourceId
-  parent: Parent
-  /**
-   * Internal: update an existing block pointer pre-seeded in the resource registry
-   * instead of creating and linking a new page block.
-   */
-  updateExisting?: boolean
-  /**
-   * Page properties including the title.
-   * - For pages not in a database: Use `properties.title` to set the page title
-   * - For database pages: Use property names matching the database schema
-   *
-   * Person property values are not supported.
-   *
-   * @example
-   * // Regular page
-   * properties: { title: notion.text("My Page Title") }
-   *
-   * // Database page
-   * properties: { Name: notion.text("Task Name"), Status: "In Progress" }
-   */
-  properties?: Record<string, PropertyValue | undefined>
-  /**
-   * Icon for the page. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
-   */
-  icon?: NotionAsCodeIcon
-  /**
-   * Optional page content in Notion flavored markdown format.
-   * When provided, the markdown will be parsed into blocks and added as children of the page.
-   *
-   * NOTE: The page title should be set via `properties.title`, NOT extracted from content.
-   * Content markdown is only used to generate child blocks, not the page title.
-   *
-   * INLINE PAGES: To place another in-script page inline within this content
-   * (a real child subpage at a chosen position, rather than appended at the
-   * end), create that page with its `parent` set to THIS page's resourceId,
-   * then reference it in this content with a
-   * `<page url="{{that-resource-id}}"></page>` tag. The tag controls only
-   * the placement; the child page's `parent` is the source of truth for
-   * containment. Every page parented to this page must be created in the same
-   * script and referenced exactly once in this content.
-   *
-   * The `<page url="{{...}}">` tag may appear anywhere in the content — at the
-   * top level, or nested inside a column, callout, toggle, or other container
-   * block (ideal for multi-column hub layouts). When nested, the child page is
-   * re-parented into that container while remaining a real page.
-   *
-   * INLINE DATABASES: Position an in-script child database with
-   * `<database url="{{that-resource-id}}"></database>`. Set its `parent` to
-   * this page's resourceId. Add `inline="true"` to render it inline; omit
-   * `inline` to render it as a full page. Every database parented to this page
-   * must be referenced exactly once in this content.
-   *
-   * Use `url` for a real child database (full-page or inline) and
-   * `data-source-url` for a linked database view. Never combine them.
-   *
-   * @example
-   * // Hub page that lists a real child subpage under a heading:
-   * content: '# Team\n<page url="{{getting-started}}"></page>'
-   * // ...elsewhere in the same script:
-   * notion.page({
-   *   resourceId: "getting-started",
-   *   parent: { type: "resourceId", resourceId: "hub-page" },
-   *   properties: { title: notion.text("Getting Started") },
-   * })
-   */
-  content?: string
-  /**
-   * Whether this page should be created as a data source template.
-   *
-   * Template pages must be parented to a data source.
-   */
-  template?: boolean
-  /**
-   * Controls how often this data source template is duplicated.
-   *
-   * If a recurrence already exists, the provided schedule updates it. Otherwise,
-   * a new recurrence is created. An undefined recurrence leaves existing
-   * recurrence state unchanged.
-   *
-   * This field requires `template: true`.
-   */
-  recurrence?: DatabaseRecurrenceSchedule
-  /**
-   * Optional cover image for the page.
-   */
-  cover?: PageCoverReference
-  /**
-   * Whether the page renders full width (no side margins).
-   *
-   * Omitted leaves the Notion default (not full width). An explicit
-   * `false` clears full width on reruns against existing pages.
-   */
-  fullWidth?: boolean
+	resourceId: ResourceId
+	parent: Parent
+	/**
+	 * Internal: update an existing block pointer pre-seeded in the resource registry
+	 * instead of creating and linking a new page block.
+	 */
+	updateExisting?: boolean
+	/**
+	 * Page properties including the title.
+	 * - For pages not in a database: Use `properties.title` to set the page title
+	 * - For database pages: Use property names matching the database schema
+	 *
+	 * Person properties accept a user resource ID from `notion.userRef()`, or an array of user resource IDs.
+	 *
+	 * @example
+	 * // Regular page
+	 * properties: { title: notion.text("My Page Title") }
+	 *
+	 * // Database page
+	 * const alice = notion.userRef({ resourceId: "alice", email: "alice@example.com" })
+	 * properties: { Name: notion.text("Task Name"), Status: "In Progress", Owner: alice }
+	 */
+	properties?: Record<string, PropertyValue | undefined>
+	/** App custom block key for a childless custom page. Uses definition default bindings. */
+	customBlockKey?: string
+	/**
+	 * Icon for the page. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
+	 */
+	icon?: NotionAsCodeIcon
+	/**
+	 * Optional page content in Notion flavored markdown format.
+	 * When provided, the markdown will be parsed into blocks and added as children of the page.
+	 *
+	 * NOTE: The page title should be set via `properties.title`, NOT extracted from content.
+	 * Content markdown is only used to generate child blocks, not the page title.
+	 *
+	 * INLINE PAGES: To place another in-script page inline within this content
+	 * (a real child subpage at a chosen position, rather than appended at the
+	 * end), create that page with its `parent` set to THIS page's resourceId,
+	 * then reference it in this content with a
+	 * `<page url="{{that-resource-id}}"></page>` tag. The tag controls only
+	 * the placement; the child page's `parent` is the source of truth for
+	 * containment. Every page parented to this page must be created in the same
+	 * script and referenced exactly once in this content.
+	 *
+	 * The `<page url="{{...}}">` tag may appear anywhere in the content — at the
+	 * top level, or nested inside a column, callout, toggle, or other container
+	 * block (ideal for multi-column hub layouts). When nested, the child page is
+	 * re-parented into that container while remaining a real page.
+	 *
+	 * INLINE DATABASES: Position an in-script child database with
+	 * `<database url="{{that-resource-id}}"></database>`. Set its `parent` to
+	 * this page's resourceId. Add `inline="true"` to render it inline; omit
+	 * `inline` to render it as a full page. Every database parented to this page
+	 * must be referenced exactly once in this content.
+	 *
+	 * Use `url` for a real child database (full-page or inline) and
+	 * `data-source-url` for a linked database view. Never combine them.
+	 *
+	 * @example
+	 * // Hub page that lists a real child subpage under a heading:
+	 * content: '# Team\n\n<page url="{{getting-started}}"></page>'
+	 * // ...elsewhere in the same script:
+	 * notion.page({
+	 *   resourceId: "getting-started",
+	 *   parent: { type: "resourceId", resourceId: "hub-page" },
+	 *   properties: { title: notion.text("Getting Started") },
+	 * })
+	 */
+	content?: string
+	/**
+	 * Whether this page should be created as a data source template.
+	 *
+	 * Template pages must be parented to a data source.
+	 */
+	template?: boolean
+	/**
+	 * Controls how often this data source template is duplicated.
+	 *
+	 * If a recurrence already exists, the provided schedule updates it. Otherwise,
+	 * a new recurrence is created. An undefined recurrence leaves existing
+	 * recurrence state unchanged.
+	 *
+	 * This field requires `template: true`.
+	 */
+	recurrence?: DatabaseRecurrenceSchedule
+	/**
+	 * Optional cover image for the page.
+	 */
+	cover?: PageCoverReference
+	/**
+	 * Whether the page renders full width (no side margins).
+	 *
+	 * Omitted leaves the Notion default (not full width). An explicit
+	 * `false` clears full width on reruns against existing pages.
+	 */
+	fullWidth?: boolean
 }
 
 /**
  * Base property schema definition shared by all property types.
  */
 export type BasePropertySchemaDefinition = {
-  /** Display name of the property in the database */
-  name: string
-  /**
-   * Unique identifier for this property within the infra as code script.
-   * Required for all properties to enable unambiguous references (e.g., for rollups).
-   *
-   * For two-way relations, use this to reference the property
-   * from the other side of the relation via targetDataSourcePropertyResourceId.
-   *
-   * @example
-   * // Projects database
-   * {
-   *   name: "Related Issues",
-   *   type: "relation",
-   *   resourceId: "related-issues-prop",  // Required identifier
-   *   targetDataSourceResourceId: "issues-datasource",
-   *   targetDataSourcePropertyResourceId: "project-prop"  // Points to other side
-   * }
-   */
-  resourceId: ResourceId
-  /**
-   * Icon shown next to the property name in table headers, page property
-   * lists, and property pickers. Defaults to the icon Notion picks for the
-   * property's type when omitted.
-   *
-   * Only `NotionIcon` is accepted — unlike page, database, and teamspace
-   * icons, properties support neither `EmojiIcon` nor `FileReference`. A
-   * property is a key in the collection's schema rather than a record, so a
-   * file upload has nothing to attach to, and an emoji renders as a broken
-   * image.
-   *
-   * @example exact slug (no semantic search, fastest)
-   * { resourceId: "due-prop", name: "Due", type: "date", icon: { type: "notion_icon", description: "calendar" } }
-   *
-   * @example natural-language description (semantic search)
-   * { resourceId: "owner-prop", name: "Owner", type: "person", icon: { type: "notion_icon", description: "who is accountable" } }
-   */
-  icon?: NotionIcon
-  /**
-   * Optional plain-text description shown in the property's hover tooltip and
-   * in its configuration menu. Use it to explain what belongs in the property.
-   *
-   * @example
-   * { resourceId: "est-prop", name: "Estimate", type: "number", description: "Engineer-days, not calendar days." }
-   */
-  description?: string
+	/** Display name of the property in the database */
+	name: string
+	/**
+	 * Unique identifier for this property within the Notion as Code script.
+	 * Required for all properties to enable unambiguous references (e.g., for rollups).
+	 *
+	 * For two-way relations, use this to reference the property
+	 * from the other side of the relation via targetDataSourcePropertyResourceId.
+	 *
+	 * @example
+	 * // Projects database
+	 * {
+	 *   name: "Related Issues",
+	 *   type: "relation",
+	 *   resourceId: "related-issues-prop",  // Required identifier
+	 *   targetDataSourceResourceId: "issues-datasource",
+	 *   targetDataSourcePropertyResourceId: "project-prop"  // Points to other side
+	 * }
+	 */
+	resourceId: ResourceId
+	/**
+	 * Icon shown next to the property name in table headers, page property
+	 * lists, and property pickers. Defaults to the icon Notion picks for the
+	 * property's type when omitted.
+	 *
+	 * Only `NotionIcon` is accepted — unlike page, database, and teamspace
+	 * icons, properties support neither `EmojiIcon` nor `FileReference`. A
+	 * property is a key in the collection's schema rather than a record, so a
+	 * file upload has nothing to attach to, and an emoji renders as a broken
+	 * image.
+	 *
+	 * @example exact slug (no semantic search, fastest)
+	 * { resourceId: "due-prop", name: "Due", type: "date", icon: { type: "notion_icon", description: "calendar" } }
+	 *
+	 * @example natural-language description (semantic search)
+	 * { resourceId: "owner-prop", name: "Owner", type: "person", icon: { type: "notion_icon", description: "who is accountable" } }
+	 */
+	icon?: NotionIcon
+	/**
+	 * Optional plain-text description shown in the property's hover tooltip and
+	 * in its configuration menu. Use it to explain what belongs in the property.
+	 *
+	 * @example
+	 * { resourceId: "est-prop", name: "Estimate", type: "number", description: "Engineer-days, not calendar days." }
+	 */
+	description?: string
 }
 
 /**
@@ -437,7 +505,7 @@ export type BasePropertySchemaDefinition = {
  * { resourceId: "name-prop", name: "Name", type: "title" }
  */
 export type TitlePropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "title"
+	type: "title"
 }
 
 /**
@@ -447,7 +515,7 @@ export type TitlePropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "desc-prop", name: "Description", type: "text" }
  */
 export type TextPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "text"
+	type: "text"
 }
 
 /**
@@ -457,7 +525,7 @@ export type TextPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "budget-prop", name: "Budget", type: "number" }
  */
 export type NumberPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "number"
+	type: "number"
 }
 
 /**
@@ -476,8 +544,8 @@ export type NumberPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * }
  */
 export type SelectPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "select"
-  options?: Array<SelectOptionDefinition>
+	type: "select"
+	options?: Array<SelectOptionDefinition>
 }
 
 /**
@@ -496,17 +564,10 @@ export type SelectPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * }
  */
 export type MultiSelectPropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "multi_select"
-    options?: Array<SelectOptionDefinition>
-  }
-
-/**
- * Available colors for select, multi-select, and status options.
- * These map to Notion's standard option colors.
- */
-
-declare const selectOptionColors: typeof selectColors
+	BasePropertySchemaDefinition & {
+		type: "multi_select"
+		options?: Array<SelectOptionDefinition>
+	}
 
 export type SelectOptionColor = SelectColor
 
@@ -517,13 +578,11 @@ export type SelectOptionColor = SelectColor
  * { name: "High", color: "red" }
  */
 export type SelectOptionDefinition = {
-  /** Display name of the option */
-  name: string
-  /** Color for the option. If not specified, Notion's default color is used. */
-  color?: SelectOptionColor
+	/** Display name of the option */
+	name: string
+	/** Color for the option. If not specified, Notion's default color is used. */
+	color?: SelectOptionColor
 }
-
-declare const statusOptionColors: typeof selectColors
 
 export type StatusOptionColor = SelectColor
 
@@ -534,12 +593,12 @@ export type StatusOptionColor = SelectColor
  * { name: "In Progress", color: "blue" }
  */
 export type StatusOptionDefinition = {
-  /** Display name of the option */
-  name: string
-  /** Color for the option. If not specified, the status group's default color is used. */
-  color?: StatusOptionColor
-  /** Whether this option should be the status property's default. Only one option can be set to default. */
-  default?: boolean
+	/** Display name of the option */
+	name: string
+	/** Color for the option. If not specified, the status group's default color is used. */
+	color?: StatusOptionColor
+	/** Whether this option should be the status property's default. Only one option can be set to default. */
+	default?: boolean
 }
 
 /**
@@ -570,19 +629,19 @@ export type StatusOptionDefinition = {
  * }
  */
 export type StatusPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "status"
-  /**
-   * Status options organized by workflow group.
-   * All three groups (todo, inProgress, complete) are required.
-   */
-  options: {
-    /** Options in the "To-do" group (not started) */
-    todo: Array<StatusOptionDefinition>
-    /** Options in the "In progress" group (actively being worked on) */
-    inProgress: Array<StatusOptionDefinition>
-    /** Options in the "Complete" group (finished) */
-    complete: Array<StatusOptionDefinition>
-  }
+	type: "status"
+	/**
+	 * Status options organized by workflow group.
+	 * All three groups (todo, inProgress, complete) are required.
+	 */
+	options: {
+		/** Options in the "To-do" group (not started) */
+		todo: Array<StatusOptionDefinition>
+		/** Options in the "In progress" group (actively being worked on) */
+		inProgress: Array<StatusOptionDefinition>
+		/** Options in the "Complete" group (finished) */
+		complete: Array<StatusOptionDefinition>
+	}
 }
 
 /**
@@ -593,7 +652,7 @@ export type StatusPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "due-date-prop", name: "Due Date", type: "date" }
  */
 export type DatePropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "date"
+	type: "date"
 }
 
 /**
@@ -603,7 +662,7 @@ export type DatePropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "completed-prop", name: "Completed", type: "checkbox" }
  */
 export type CheckboxPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "checkbox"
+	type: "checkbox"
 }
 
 /**
@@ -613,7 +672,7 @@ export type CheckboxPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "website-prop", name: "Website", type: "url" }
  */
 export type UrlPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "url"
+	type: "url"
 }
 
 /**
@@ -623,7 +682,7 @@ export type UrlPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "email-prop", name: "Contact Email", type: "email" }
  */
 export type EmailPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "email"
+	type: "email"
 }
 
 /**
@@ -633,9 +692,28 @@ export type EmailPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "phone-prop", name: "Phone", type: "phone_number" }
  */
 export type PhoneNumberPropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "phone_number"
-  }
+	BasePropertySchemaDefinition & {
+		type: "phone_number"
+	}
+
+/**
+ * A place shown on a map. Latitude is from -90 to 90; longitude is from -180 to 180.
+ */
+export type PlaceInput = {
+	lat: number
+	lon: number
+	name?: string
+	googlePlaceId?: string
+	awsPlaceId?: string
+	address?: string
+}
+
+/**
+ * A property for a place. Set values with notion.place().
+ */
+export type PlacePropertySchemaDefinition = BasePropertySchemaDefinition & {
+	type: "place"
+}
 
 /**
  * Relation property schema definition for linking to other databases.
@@ -679,25 +757,25 @@ export type PhoneNumberPropertySchemaDefinition =
  * - Both sides stay in sync automatically
  */
 export type RelationPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "relation"
-  /**
-   * ResourceId of the target data source to create relations to.
-   * This identifies which database this relation points to.
-   */
-  targetDataSourceResourceId: ResourceId
-  /**
-   * ResourceId of the relation property on the target data source for two-way relations.
-   * When specified, changes on either side automatically sync to the other side.
-   *
-   * To create a two-way relation:
-   * 1. Give both relation properties a resourceId
-   * 2. Set each property's targetDataSourcePropertyResourceId to point to the other's resourceId
-   *
-   * Leave undefined for one-way relations where only the source database tracks the relationship.
-   */
-  targetDataSourcePropertyResourceId?: ResourceId
-  /** Limit the relation to a single item (makes it a 1:1 relation instead of 1:many) */
-  limit?: 1
+	type: "relation"
+	/**
+	 * ResourceId of the target data source to create relations to.
+	 * This identifies which database this relation points to.
+	 */
+	targetDataSourceResourceId: ResourceId
+	/**
+	 * ResourceId of the relation property on the target data source for two-way relations.
+	 * When specified, changes on either side automatically sync to the other side.
+	 *
+	 * To create a two-way relation:
+	 * 1. Give both relation properties a resourceId
+	 * 2. Set each property's targetDataSourcePropertyResourceId to point to the other's resourceId
+	 *
+	 * Leave undefined for one-way relations where only the source database tracks the relationship.
+	 */
+	targetDataSourcePropertyResourceId?: ResourceId
+	/** Limit the relation to a single item (makes it a 1:1 relation instead of 1:many) */
+	limit?: 1
 }
 
 /**
@@ -720,8 +798,8 @@ export type RelationPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * }
  */
 export type FormulaPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "formula"
-  expression?: string
+	type: "formula"
+	expression?: string
 }
 
 /**
@@ -733,49 +811,52 @@ export type FormulaPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * - Dates: earliest_date, latest_date, date_range
  */
 export type RollupAggregationType =
-  // Default/property aggregations (available for all types)
-  | "count"
-  | "count_values"
-  | "unique"
-  | "empty"
-  | "not_empty"
-  | "percent_empty"
-  | "percent_not_empty"
-  | "show_unique"
-  // Numeric aggregations (only for number properties)
-  | "sum"
-  | "average"
-  | "median"
-  | "min"
-  | "max"
-  | "range"
-  // Date aggregations (only for date properties)
-  | "earliest_date"
-  | "latest_date"
-  | "date_range"
+	// Default/property aggregations (available for all types)
+	| "count"
+	| "count_values"
+	| "unique"
+	| "empty"
+	| "not_empty"
+	| "percent_empty"
+	| "percent_not_empty"
+	| "show_unique"
+	// Numeric aggregations (only for number properties)
+	| "sum"
+	| "average"
+	| "median"
+	| "min"
+	| "max"
+	| "range"
+	// Date aggregations (only for date properties)
+	| "earliest_date"
+	| "latest_date"
+	| "date_range"
 
 /**
  * Target property types that can be rolled up.
+ * Formula targets accept any aggregation because the formula result type is not known here.
  * Note: rollup of rollup is NOT supported.
  */
 export type RollupTargetPropertyType =
-  | "title"
-  | "text"
-  | "number"
-  | "select"
-  | "multi_select"
-  | "status"
-  | "date"
-  | "checkbox"
-  | "url"
-  | "email"
-  | "phone_number"
-  | "relation"
-  | "person"
-  | "created_time"
-  | "last_edited_time"
-  | "created_by"
-  | "last_edited_by"
+	| "title"
+	| "text"
+	| "number"
+	| "select"
+	| "multi_select"
+	| "status"
+	| "date"
+	| "checkbox"
+	| "url"
+	| "email"
+	| "phone_number"
+	| "relation"
+	| "person"
+	| "created_time"
+	| "last_edited_time"
+	| "created_by"
+	| "last_edited_by"
+	| "file"
+	| "formula"
 
 /**
  * Rollup property schema definition for aggregating data from related records.
@@ -825,39 +906,40 @@ export type RollupTargetPropertyType =
  * }
  */
 export type RollupPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "rollup"
-  /**
-   * ResourceId of the relation property in the same database that provides the related records.
-   * This must match the `resourceId` of a relation property defined earlier in the same data source.
-   *
-   * Note: The relation property must be defined BEFORE the rollup property in the properties array.
-   */
-  relationPropertyResourceId: ResourceId
-  /**
-   * ResourceId of the property in the target database to aggregate.
-   * Must match a property resourceId in the database that the relation points to.
-   */
-  targetPropertyResourceId: ResourceId
-  /**
-   * Type of the target property. Required because:
-   * 1. It's part of Notion's rollup schema that gets persisted to the database
-   * 2. It enables early validation of aggregation compatibility
-   * 3. It catches mismatches if the target property type changes later
-   *
-   * Must match the actual type of the target property in the target database.
-   * We validate this at runtime and throw a helpful error if there's a mismatch.
-   */
-  targetPropertyType: RollupTargetPropertyType
-  /**
-   * Aggregation function to apply to the related values.
-   * If omitted, the rollup acts as a lookup, showing all related values.
-   *
-   * Available aggregations depend on targetPropertyType:
-   * - Numbers: sum, average, median, min, max, range
-   * - Dates: earliest_date, latest_date, date_range
-   * - All types: count, count_values, unique, empty, not_empty, percent_empty, percent_not_empty, show_unique
-   */
-  aggregation?: RollupAggregationType
+	type: "rollup"
+	/**
+	 * ResourceId of the relation property in the same database that provides the related records.
+	 * This must match the `resourceId` of a relation property defined earlier in the same data source.
+	 *
+	 * Note: The relation property must be defined BEFORE the rollup property in the properties array.
+	 */
+	relationPropertyResourceId: ResourceId
+	/**
+	 * ResourceId of the property in the target database to aggregate.
+	 * Must match a property resourceId in the database that the relation points to.
+	 */
+	targetPropertyResourceId: ResourceId
+	/**
+	 * Type of the target property. Required because:
+	 * 1. It's part of Notion's rollup schema that gets persisted to the database
+	 * 2. It enables early validation of aggregation compatibility
+	 * 3. It catches mismatches if the target property type changes later
+	 *
+	 * Must match the actual type of the target property in the target database.
+	 * We validate this at runtime and throw a helpful error if there's a mismatch.
+	 */
+	targetPropertyType: RollupTargetPropertyType
+	/**
+	 * Aggregation function to apply to the related values.
+	 * If omitted, the rollup acts as a lookup, showing all related values.
+	 *
+	 * Available aggregations depend on targetPropertyType:
+	 * - Numbers: sum, average, median, min, max, range
+	 * - Dates: earliest_date, latest_date, date_range
+	 * - Formulas: any aggregation (it must fit the formula result type)
+	 * - All types: count, count_values, unique, empty, not_empty, percent_empty, percent_not_empty, show_unique
+	 */
+	aggregation?: RollupAggregationType
 }
 
 /**
@@ -870,9 +952,9 @@ export type RollupPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "created-prop", name: "Created", type: "created_time" }
  */
 export type CreatedTimePropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "created_time"
-  }
+	BasePropertySchemaDefinition & {
+		type: "created_time"
+	}
 
 /**
  * Last edited time property schema definition.
@@ -884,9 +966,9 @@ export type CreatedTimePropertySchemaDefinition =
  * { resourceId: "last-modified-prop", name: "Last Modified", type: "last_edited_time" }
  */
 export type LastEditedTimePropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "last_edited_time"
-  }
+	BasePropertySchemaDefinition & {
+		type: "last_edited_time"
+	}
 
 /**
  * Created by property schema definition.
@@ -898,7 +980,7 @@ export type LastEditedTimePropertySchemaDefinition =
  * { resourceId: "author-prop", name: "Author", type: "created_by" }
  */
 export type CreatedByPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "created_by"
+	type: "created_by"
 }
 
 /**
@@ -911,9 +993,9 @@ export type CreatedByPropertySchemaDefinition = BasePropertySchemaDefinition & {
  * { resourceId: "editor-prop", name: "Editor", type: "last_edited_by" }
  */
 export type LastEditedByPropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "last_edited_by"
-  }
+	BasePropertySchemaDefinition & {
+		type: "last_edited_by"
+	}
 
 /**
  * Auto-increment ID property schema definition.
@@ -928,15 +1010,15 @@ export type LastEditedByPropertySchemaDefinition =
  * { resourceId: "task-id-prop", name: "Task ID", type: "auto_increment_id", prefix: "TASK" }
  */
 export type AutoIncrementIdPropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "auto_increment_id"
-    /**
-     * Optional prefix for the auto-increment ID (e.g., "TASK" produces TASK-1, TASK-2, ...)
-     *
-     * This must be unique within the workspace
-     */
-    prefix?: string
-  }
+	BasePropertySchemaDefinition & {
+		type: "auto_increment_id"
+		/**
+		 * Optional prefix for the auto-increment ID (e.g., "TASK" produces TASK-1, TASK-2, ...)
+		 *
+		 * This must be unique within the workspace
+		 */
+		prefix?: string
+	}
 
 /**
  * File property - stores file attachments and media.
@@ -946,55 +1028,161 @@ export type AutoIncrementIdPropertySchemaDefinition =
  * { resourceId: "attachments-prop", name: "Attachments", type: "file" }
  */
 export type FilePropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "file"
+	type: "file"
 }
 
 /**
  * Person property - stores references to Notion users.
  */
 export type PersonPropertySchemaDefinition = BasePropertySchemaDefinition & {
-  type: "person"
-  /** Limit the property to a single user (omit for unlimited). */
-  limit?: 1
+	type: "person"
+	/** Limit the property to one user. Omit for unlimited on creation or to keep the saved limit on update. */
+	limit?: 1
 }
 
+/**
+ * Shows whether a page has been verified.
+ * Set `verifierPropertyResourceId` to the resource ID of the person property
+ * that holds the page's owners.
+ * Set that property's values with user refs from `notion.userRef()` to choose
+ * the owners. They do not have to be the user running the script.
+ * Setting a page to `verified` or `unverified` does not change its owners.
+ * Notion records the user running the script as the person who verified
+ * the page, not as its owner.
+ */
 export type VerificationPropertySchemaDefinition =
-  BasePropertySchemaDefinition & {
-    type: "verification"
-    verifierPropertyResourceId: ResourceId
-  }
+	BasePropertySchemaDefinition & {
+		type: "verification"
+		verifierPropertyResourceId: ResourceId
+	}
 
 export type PropertySchemaDefinition =
-  | TitlePropertySchemaDefinition
-  | TextPropertySchemaDefinition
-  | NumberPropertySchemaDefinition
-  | SelectPropertySchemaDefinition
-  | MultiSelectPropertySchemaDefinition
-  | StatusPropertySchemaDefinition
-  | DatePropertySchemaDefinition
-  | CheckboxPropertySchemaDefinition
-  | UrlPropertySchemaDefinition
-  | EmailPropertySchemaDefinition
-  | PhoneNumberPropertySchemaDefinition
-  | RelationPropertySchemaDefinition
-  | FormulaPropertySchemaDefinition
-  | RollupPropertySchemaDefinition
-  | CreatedTimePropertySchemaDefinition
-  | LastEditedTimePropertySchemaDefinition
-  | CreatedByPropertySchemaDefinition
-  | LastEditedByPropertySchemaDefinition
-  | AutoIncrementIdPropertySchemaDefinition
-  | FilePropertySchemaDefinition
-  | PersonPropertySchemaDefinition
-  | VerificationPropertySchemaDefinition
+	| TitlePropertySchemaDefinition
+	| TextPropertySchemaDefinition
+	| NumberPropertySchemaDefinition
+	| SelectPropertySchemaDefinition
+	| MultiSelectPropertySchemaDefinition
+	| StatusPropertySchemaDefinition
+	| DatePropertySchemaDefinition
+	| CheckboxPropertySchemaDefinition
+	| UrlPropertySchemaDefinition
+	| EmailPropertySchemaDefinition
+	| PhoneNumberPropertySchemaDefinition
+	| PlacePropertySchemaDefinition
+	| RelationPropertySchemaDefinition
+	| FormulaPropertySchemaDefinition
+	| RollupPropertySchemaDefinition
+	| CreatedTimePropertySchemaDefinition
+	| LastEditedTimePropertySchemaDefinition
+	| CreatedByPropertySchemaDefinition
+	| LastEditedByPropertySchemaDefinition
+	| AutoIncrementIdPropertySchemaDefinition
+	| FilePropertySchemaDefinition
+	| PersonPropertySchemaDefinition
+	| VerificationPropertySchemaDefinition
+
+/**
+ * Grouped properties, either sectionless or in ordered named sections.
+ * Remaining properties are appended to the list or the final section in schema
+ * order, excluding the title and properties placed elsewhere in the layout.
+ */
+export type PageLayoutPropertiesModule = {
+	type: "properties"
+} & (
+	| { properties?: Array<PageLayoutPropertyConfig>; sections?: never }
+	| { sections: Array<PageLayoutPropertySection>; properties?: never }
+)
+
+/**
+ * An ordered named section in the grouped properties module.
+ */
+export type PageLayoutPropertySection = {
+	name: string
+	properties: Array<PageLayoutPropertyConfig>
+}
+
+/**
+ * A property in a grouped list or named section.
+ */
+export type PageLayoutPropertyConfig = {
+	property: ResourceId
+	/** Defaults to show. This controls presentation, not access permissions. */
+	visibility?: "show" | "hide_if_empty" | "hide"
+}
+
+/**
+ * A standalone property in an ordered layout area.
+ */
+export type PageLayoutPropertyModule = {
+	type: "property"
+	property: ResourceId
+	/**
+	 * Person, created-by, last-edited-by: compact or large.
+	 * Number and formula: large or small. Non-numeric formulas render small.
+	 * Files: landscape, portrait, or square. Other property types omit style.
+	 * Omitted uses the native default for the property type.
+	 * TODO: Link the property resource ID to its schema type so TypeScript can
+	 * reject styles that do not match the referenced property type.
+	 */
+	style?:
+		| PageLayoutPersonStyle
+		| PageLayoutNumberAndFormulaStyle
+		| PageLayoutFilesAndMediaStyle
+}
+
+/**
+ * Styles for person, created-by, and last-edited-by properties.
+ */
+export type PageLayoutPersonStyle = "compact" | "large"
+
+/**
+ * Styles for number and formula properties.
+ */
+export type PageLayoutNumberAndFormulaStyle = "large" | "small"
+
+/**
+ * Styles for file and media properties.
+ */
+export type PageLayoutFilesAndMediaStyle = "landscape" | "portrait" | "square"
+
+/**
+ * A main-area group of ordered relation properties. At most one per layout.
+ */
+export type PageLayoutRelationsGroupModule = {
+	type: "relations"
+	relations: Array<PageLayoutRelationConfig>
+}
+
+/**
+ * A relation rendered as an expanded page section or a minimal button.
+ */
+export type PageLayoutRelationConfig = {
+	property: ResourceId
+	display: "pageSection" | "minimal"
+}
+
+/**
+ * Configurable modules before the editor and discussions.
+ */
+export type PageLayoutMainModule =
+	| PageLayoutPropertiesModule
+	| PageLayoutPropertyModule
+	| PageLayoutRelationsGroupModule
+
+/**
+ * Configurable modules in the sidebar.
+ */
+export type PageLayoutSidebarModule =
+	| PageLayoutPropertiesModule
+	| PageLayoutPropertyModule
 
 /**
  * A Content tab in a database page layout. It contains the page's editor and
  * discussions.
  */
 export type ContentPageLayoutTab = {
-  type: "content"
-  name?: string
+	type: "content"
+	name?: string
 }
 
 /**
@@ -1002,8 +1190,8 @@ export type ContentPageLayoutTab = {
  * Uses the referenced view's name and icon. Configure `icon` on the view itself.
  */
 export type ViewPageLayoutTab = {
-  type: "view"
-  resourceId: ResourceId
+	type: "view"
+	resourceId: ResourceId<"view">
 }
 
 /**
@@ -1016,58 +1204,68 @@ export type DatabasePageLayoutTab = ContentPageLayoutTab | ViewPageLayoutTab
  * main and sidebar. Cover, title, and editor modules are managed automatically.
  */
 export type DatabasePageLayout = {
-  /** Ordered modules on the page, or inside its Content tab when using tabs. */
-  main: Array<PageLayoutMainModule>
-  /** Ordered sidebar modules. Omitted means no sidebar modules. */
-  sidebar?: Array<PageLayoutSidebarModule>
-  /** Ordered property chips below the title. At most 15; omitted means none. */
-  pinnedProperties?: Array<ResourceId>
-  /** Show discussions above or below the editor, or hide them. Defaults to top. */
-  discussions?: "top" | "bottom" | "hidden"
-  /**
-   * Ordered tabs. Omit this field or pass an empty array to remove all tabs.
-   * Otherwise, include exactly one Content tab to place page content among view
-   * tabs; view tabs use the referenced view's name.
-   */
-  tabs?: Array<DatabasePageLayoutTab>
-  /**
-   * Whether pages use the full width of the window. Defaults to false.
-   */
-  fullWidth?: boolean
-  /**
-   * Whether property icons are shown next to property names. Defaults to
-   * true.
-   */
-  showPropertyIcons?: boolean
-  /**
-   * Whether the database templates section is shown on new pages.
-   * Defaults to true.
-   */
-  showTemplates?: boolean
+	/** Ordered modules on the page, or inside its Content tab when using tabs. */
+	main: Array<PageLayoutMainModule>
+	/** Ordered sidebar modules. Omitted means no sidebar modules. */
+	sidebar?: Array<PageLayoutSidebarModule>
+	/** Ordered property chips below the title. At most 15; omitted means none. */
+	pinnedProperties?: Array<ResourceId<"property">>
+	/** Show discussions above or below the editor, or hide them. Defaults to top. */
+	discussions?: "top" | "bottom" | "hidden"
+	/**
+	 * Ordered tabs. Omit this field or pass an empty array to remove all tabs.
+	 * Otherwise, include exactly one Content tab to place page content among view
+	 * tabs; view tabs use the referenced view's name.
+	 */
+	tabs?: Array<DatabasePageLayoutTab>
+	/**
+	 * Whether pages use the full width of the window. Defaults to false.
+	 */
+	fullWidth?: boolean
+	/**
+	 * Whether property icons are shown next to property names. Defaults to
+	 * true.
+	 */
+	showPropertyIcons?: boolean
+	/**
+	 * Whether the database templates section is shown on new pages.
+	 * Defaults to true.
+	 */
+	showTemplates?: boolean
 }
 
 export type DataSourceSchema = {
-  resourceId: ResourceId
-  name: string
-  /** Descriptive metadata; not applied to the provisioned data source. */
-  description?: string
-  /**
-   * Icon for the data source. Can be an emoji or a notion_icon (looked up via semantic search).
-   */
-  icon?: NotionAsCodeIcon
-  /**
-   * Optional resource ID of a template page in this data source to use as the
-   * data source default template.
-   *
-   * The referenced page must be created with `template: true` and be parented to
-   * this same data source.
-   */
-  defaultTemplate?: ResourceId
-  /**
-   * Optional database page layout used for pages in this data source.
-   */
-  pageLayout?: DatabasePageLayout
-  properties: Array<PropertySchemaDefinition>
+	resourceId: ResourceId
+	name: string
+	/** Descriptive metadata; not applied to the provisioned data source. */
+	description?: string
+	/**
+	 * Icon for the data source. Can be an emoji or a notion_icon (looked up via semantic search).
+	 */
+	icon?: NotionAsCodeIcon
+	/**
+	 * Optional resource ID of a template page in this data source to use as the
+	 * data source default template.
+	 *
+	 * The referenced page must be created with `template: true` and be parented to
+	 * this same data source.
+	 */
+	defaultTemplate?: ResourceId
+	/**
+	 * Optional database page layout used for pages in this data source.
+	 */
+	pageLayout?: DatabasePageLayout
+	/**
+	 * Use this relation for sub-items. Both sides of the two-way relation must
+	 * be declared on this data source. Omit to keep the current setting.
+	 */
+	subItems?: { resourceId: ResourceId<"property"> }
+	/**
+	 * Use this blocking relation for dependencies. Both sides of the two-way
+	 * relation must be declared on this data source. Omit to keep the current setting.
+	 */
+	dependencies?: { resourceId: ResourceId<"property"> }
+	properties: Array<PropertySchemaDefinition>
 }
 
 /**
@@ -1076,7 +1274,7 @@ export type DataSourceSchema = {
 export type SimpleTextToken = [string] | [string, ...unknown[]]
 
 /**
- * Simplified text value for Infra as Code property values.
+ * Simplified text value for Notion as Code property values.
  * This is the JSON-serializable subset of TextValue - an array of text tokens.
  *
  * The full TextValue type includes React.ReactNode which contains `any`,
@@ -1086,9 +1284,9 @@ export type SimpleTextToken = [string] | [string, ...unknown[]]
 export type SimpleTextValue = Array<SimpleTextToken>
 
 /**
- * Text value returned by Infra as Code text helper functions.
+ * Text value returned by Notion as Code text helper functions.
  *
- * The external Infra as Code type surface aliases TextValue to the
+ * The external Notion as Code type surface aliases TextValue to the
  * JSON-serializable text token format instead of exposing the full internal
  * shared text helper shape.
  */
@@ -1099,87 +1297,94 @@ export type TextValue = SimpleTextValue
  * Used in database file property values.
  */
 export type FileReference = {
-  type: "file"
-  resourceId: ResourceId
+	type: "file"
+	resourceId: ResourceId
 }
 
 /**
  * A reference to a page cover image.
  *
  * Uploaded file references (from `notion.file()`) are resolved through the
- * file manifest. URL references are written directly to the page's
- * `format.page_cover`, matching built-in Notion cover URLs.
+ * file manifest and must be an image (png, jpg, gif, svg, or webp). URL
+ * references are written directly to the page's `format.page_cover`, matching
+ * built-in Notion cover URLs.
  */
 export type PageCoverReference = (
-  | FileReference
-  | {
-      type: "url"
-      url: string
-    }
+	| FileReference
+	| {
+			type: "url"
+			url: string
+	  }
 ) & {
-  /**
-   * Vertical position of the cover image as a percentage from the top, in
-   * [0, 1]. Defaults to 0.5 (center).
-   */
-  position?: number
+	/**
+	 * Vertical position of the cover image as a percentage from the top, in
+	 * [0, 1]. Defaults to 0.5 (center).
+	 */
+	position?: number
 }
+
+/**
+ * Person property values contain user resource IDs. An empty array clears the property.
+ */
+export type PersonPropertyValue = Array<ResourceId<"user-ref">>
 
 /**
  * Property values can be:
  * - SimpleTextValue (array format from runtime helpers - includes annotations)
- * - Array<string> (relation values)
- * - string (single relation reference)
+ * - Array<string> (relation or person resource IDs)
+ * - string (single relation resource ID)
  * - number (raw values for title, text, and number properties)
  * - Array<FileReference> (from notion.file() for file properties)
  * - undefined
  */
 export type PropertyValue =
-  | string
-  | number
-  | SimpleTextValue
-  | string[]
-  | FileReference[]
-  | VerificationPropertyValue
-  | undefined
+	| string
+	| number
+	| FileReference[]
+	| string[]
+	| SimpleTextValue
+	| VerificationPropertyValue
+	| undefined
 
 /**
  * Maps a literal properties tuple to the union of property names.
  */
 export type PropertyNameUnion<P extends PropertySchemaDefinition[]> =
-  P[number] extends { name: infer N } ? (N extends string ? N : never) : never
+	P[number] extends { name: infer N } ? (N extends string ? N : never) : never
 
 /**
  * Allowed input value type for a particular property schema definition, keyed
  * by property type. Computed properties (formula, rollup, timestamps, audit
- * people, auto-increment ids) take no input, and person properties are
- * filter-only. Helper-valued properties take their runtime helper results
+ * people, auto-increment ids) take no input. Person properties take arrays of user resource IDs.
+ * Helper-valued properties take their runtime helper results
  * (`notion.file`, `notion.date`, `notion.checkbox`, `notion.select`,
  * `notion.multiSelect`, etc.).
  * Date properties accept `notion.date("YYYY-MM-DD", end?)` or `notion.datetime({ start, end?, timeZone: "America/New_York" })`; datetime values use the explicit zone if provided, always ignoring ISO offsets.
  */
 export type PropertyInputForDefinition<S extends PropertySchemaDefinition> = {
-  relation: ResourceId | Array<ResourceId>
-  file: Array<FileReference>
-  select: string
-  status: string
-  multi_select: string
-  formula: never
-  rollup: never
-  created_time: never
-  last_edited_time: never
-  created_by: never
-  last_edited_by: never
-  auto_increment_id: never
-  person: never
-  verification: VerificationInput & { type: "verification" }
-  title: SimpleTextValue | string | number
-  text: SimpleTextValue | string | number
-  number: SimpleTextValue | string | number
-  date: SimpleTextValue
-  checkbox: SimpleTextValue
-  url: SimpleTextValue | string
-  email: SimpleTextValue | string
-  phone_number: SimpleTextValue | string
+	relation: ResourceId | Array<ResourceId>
+	file: Array<FileReference>
+	select: string
+	status: string
+	multi_select: string
+	formula: never
+	rollup: never
+	created_time: never
+	last_edited_time: never
+	created_by: never
+	last_edited_by: never
+	auto_increment_id: never
+	person: PersonPropertyValue
+	verification: VerificationInput & { type: "verification" }
+	title: SimpleTextValue | string | number
+	text: SimpleTextValue | string | number
+	number: SimpleTextValue | string | number
+	date: SimpleTextValue
+	checkbox: SimpleTextValue
+	url: SimpleTextValue | string
+	email: SimpleTextValue | string
+	phone_number: SimpleTextValue | string
+	place: SimpleTextValue
 }[S["type"]]
 
 /**
@@ -1187,21 +1392,63 @@ export type PropertyInputForDefinition<S extends PropertySchemaDefinition> = {
  * literal schema snapshot provided at database creation time.
  */
 export type PropertiesInputForSchema<P extends PropertySchemaDefinition[]> = {
-  [K in PropertyNameUnion<P>]?:
-    | PropertyInputForDefinition<Extract<P[number], { name: K }>>
-    | undefined
+	[K in PropertyNameUnion<P>]?:
+		| PropertyInputForDefinition<Extract<P[number], { name: K }>>
+		| undefined
 }
 
 export type ViewType =
-  | "table"
-  | "board"
-  | "calendar"
-  | "list"
-  | "gallery"
-  | "feed"
-  | "timeline"
+	| "table"
+	| "board"
+	| "calendar"
+	| "list"
+	| "gallery"
+	| "feed"
+	| "timeline"
+	| "chart"
+	| "custom"
+	| "dashboard"
+	| "map"
+	| "form"
 
 export type PropertyVisibility = "show" | "hide" | "hide_if_empty"
+
+export type FormQuestionLabel =
+	| {
+			/** Label shown above the answer field. */
+			name: string
+			syncNameToProperty?: never
+	  }
+	| {
+			name?: never
+			/** Use the property's name as the question label. */
+			syncNameToProperty: true
+	  }
+
+/**
+ * Builds a form question from its property type, so only valid options are allowed.
+ */
+export type FormQuestionForProperty<P extends PropertySchemaDefinition> =
+	P extends PropertySchemaDefinition
+		? FormQuestion & {
+				property: P["resourceId"]
+			} & (P extends
+					| TitlePropertySchemaDefinition
+					| TextPropertySchemaDefinition
+					? { longAnswer?: boolean }
+					: { longAnswer?: never })
+		: never
+
+/**
+ * A question in a form. Use `syncNameToProperty` instead of `name` to use the
+ * property's name as the question label.
+ */
+export type FormQuestion = FormQuestionLabel & {
+	/** Resource ID of a property in the form's data source. */
+	property: ResourceId<"property">
+	required?: boolean
+	longAnswer?: boolean
+}
 
 /**
  * Format for a single visible property entry in a view (table / board / list /
@@ -1213,11 +1460,11 @@ export type PropertyVisibility = "show" | "hide" | "hide_if_empty"
  *
  */
 export type PropertyFormat = {
-  /** ResourceId of the property in the view's data source. */
-  property: ResourceId
-  visible?: boolean
-  width?: number
-  visibility?: PropertyVisibility
+	/** ResourceId of the property in the view's data source. */
+	property: ResourceId
+	visible?: boolean
+	width?: number
+	visibility?: PropertyVisibility
 }
 
 /**
@@ -1229,63 +1476,66 @@ export type PropertyFormat = {
  *
  */
 export type GroupFormat = {
-  /** ResourceId of the property in the view's data source. */
-  property: ResourceId
-  hidden?: boolean | undefined
-  value?: {
-    type: string
-    value?: string | boolean | number | null
-  }
+	/** ResourceId of the property in the view's data source. */
+	property: ResourceId
+	hidden?: boolean | undefined
+	value?: {
+		type: string
+		value?: string | boolean | number | null
+	}
 }
 
 export type GroupByFormatBase = {
-  /** ResourceId of the property in the view's data source. */
-  property: ResourceId
-  /** Whether groups with no pages are visible. Defaults to "show". */
-  emptyGroupVisibility?: "show" | "hide"
-  statusBy?: never
+	/** ResourceId of the property in the view's data source. */
+	property: ResourceId
+	/** Whether groups with no pages are visible. Defaults to "show". */
+	emptyGroupVisibility?: "show" | "hide"
+	statusBy?: never
 }
 
 export type SelectGroupByFormat = GroupByFormatBase & {
-  type: "select" | "multi_select"
+	type: "select" | "multi_select"
 }
 
 export type StatusGroupByFormat = Omit<GroupByFormatBase, "statusBy"> & {
-  type: "status"
-  /** Groups status values by their canonical status group or individual option. */
-  statusBy?: "group" | "option" | undefined
+	type: "status"
+	/** Groups status values by their canonical status group or individual option. */
+	statusBy?: "group" | "option" | undefined
 }
 
 export type PersonGroupByFormat = GroupByFormatBase & {
-  type: "person" | "created_by" | "last_edited_by"
+	type: "person" | "created_by" | "last_edited_by"
 }
 
 export type DateGroupByFormat = GroupByFormatBase & {
-  type: "date" | "created_time" | "last_edited_time" | "last_visited_time"
+	type: "date" | "created_time" | "last_edited_time" | "last_visited_time"
 }
 
 export type TextGroupByFormat = GroupByFormatBase & {
-  type: "text" | "title" | "url" | "email" | "phone_number"
+	type: "text" | "title" | "url" | "email" | "phone_number"
 }
 
 export type NumberGroupByFormat = GroupByFormatBase & {
-  type: "number"
+	type: "number"
 }
 
+/**
+ * Groups pages by a Checkbox property: checked pages in one group and unchecked pages in another.
+ */
 export type CheckboxGroupByFormat = GroupByFormatBase & {
-  type: "checkbox"
+	type: "checkbox"
 }
 
 export type RelationGroupByFormat = GroupByFormatBase & {
-  type: "relation"
+	type: "relation"
 }
 
 export type LocationGroupByFormat = GroupByFormatBase & {
-  type: "location"
+	type: "location"
 }
 
 export type FormulaGroupByFormat = GroupByFormatBase & {
-  type: "formula"
+	type: "formula"
 }
 
 /**
@@ -1297,24 +1547,24 @@ export type FormulaGroupByFormat = GroupByFormatBase & {
  *
  */
 export type GroupByFormat =
-  | SelectGroupByFormat
-  | StatusGroupByFormat
-  | PersonGroupByFormat
-  | DateGroupByFormat
-  | TextGroupByFormat
-  | NumberGroupByFormat
-  | CheckboxGroupByFormat
-  | RelationGroupByFormat
-  | LocationGroupByFormat
-  | FormulaGroupByFormat
+	| SelectGroupByFormat
+	| StatusGroupByFormat
+	| PersonGroupByFormat
+	| DateGroupByFormat
+	| TextGroupByFormat
+	| NumberGroupByFormat
+	| CheckboxGroupByFormat
+	| RelationGroupByFormat
+	| LocationGroupByFormat
+	| FormulaGroupByFormat
 
 export type CoverFormat =
-  | { type: "page_cover" }
-  | { type: "page_content" }
-  | { type: "page_content_first" }
-  | { type: "property"; property: string }
+	| { type: "page_cover" }
+	| { type: "page_content" }
+	| { type: "page_content_first" }
+	| { type: "property"; property: string }
 
-export type CoverSizeFormat = "small" | "medium" | "large"
+export type CoverSizeFormat = "large" | "medium" | "small"
 
 export type CoverAspectFormat = "contain" | "cover"
 
@@ -1326,77 +1576,89 @@ export type DatabaseViewSortDirection = "ascending" | "descending"
  * then ties are broken by the second sort, and so on.
  */
 export type PropertyViewSortSchema = {
-  propertyId: string
-  direction: DatabaseViewSortDirection
+	propertyId: string
+	direction: DatabaseViewSortDirection
 }
 
 export type DatePropertyTypes = "date" | "created_time" | "last_edited_time"
 
 export type BasePropertyFilter = {
-  propertyId: string
-  type: "property"
+	propertyId: string
+	type: "property"
 }
 
-export type TextPropertyFilter = {
-  propertyType: "title" | "text" | "url" | "email" | "phone_number"
-  operator:
-    | "string_is"
-    | "string_is_not"
-    | "string_contains"
-    | "string_does_not_contain"
-    | "string_starts_with"
-    | "string_ends_with"
-  value: string
-} & BasePropertyFilter
+export type TextPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: "email" | "phone_number" | "text" | "title" | "url"
+	operator:
+		| "string_contains"
+		| "string_does_not_contain"
+		| "string_ends_with"
+		| "string_is"
+		| "string_is_not"
+		| "string_starts_with"
+	value: string
+} & Target
 
-export type NumberPropertyFilter = {
-  propertyType: Extract<PropertyType, "number">
-  operator:
-    | "number_equals"
-    | "number_does_not_equal"
-    | "number_greater_than"
-    | "number_less_than"
-    | "number_greater_than_or_equal_to"
-    | "number_less_than_or_equal_to"
-  value: number
-} & BasePropertyFilter
+export type NumberPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: Extract<PropertyType, "number">
+	operator:
+		| "number_does_not_equal"
+		| "number_equals"
+		| "number_greater_than"
+		| "number_greater_than_or_equal_to"
+		| "number_less_than"
+		| "number_less_than_or_equal_to"
+	value: number
+} & Target
 
-export type CheckboxPropertyFilter = {
-  propertyType: Extract<PropertyType, "checkbox">
-  operator: "checkbox_is" | "checkbox_is_not"
-  value: boolean
-} & BasePropertyFilter
+export type CheckboxPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: Extract<PropertyType, "checkbox">
+	operator: "checkbox_is" | "checkbox_is_not"
+	value: boolean
+} & Target
 
-export type SelectPropertyFilter = {
-  propertyType: Extract<PropertyType, "select">
-  operator: "enum_is" | "enum_is_not"
-  value: Array<string>
-} & BasePropertyFilter
+export type SelectPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: Extract<PropertyType, "select">
+	operator: "enum_is" | "enum_is_not"
+	value: Array<string>
+} & Target
 
-export type MultiSelectPropertyFilter = {
-  propertyType: Extract<PropertyType, "multi_select">
-  operator: "enum_contains" | "enum_does_not_contain" | "enum_contains_all"
-  value: Array<string>
-} & BasePropertyFilter
+export type MultiSelectPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: Extract<PropertyType, "multi_select">
+	operator: "enum_contains" | "enum_contains_all" | "enum_does_not_contain"
+	value: Array<string>
+} & Target
 
-export type StatusPropertyFilter = {
-  propertyType: Extract<PropertyType, "status">
-  operator: "status_is" | "status_is_not"
-  value: Array<string>
-} & BasePropertyFilter
+export type StatusPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: Extract<PropertyType, "status">
+	operator: "status_is" | "status_is_not"
+	value: Array<string>
+} & Target
 
 /**
  * Date presets resolved relative to today, matching options such as
  * "Today", "Tomorrow", and "One week ago".
  */
 export type RelativeDatePreset =
-  | "today"
-  | "tomorrow"
-  | "yesterday"
-  | "one_week_ago"
-  | "one_week_from_now"
-  | "one_month_ago"
-  | "one_month_from_now"
+	| "today"
+	| "tomorrow"
+	| "yesterday"
+	| "one_week_ago"
+	| "one_week_from_now"
+	| "one_month_ago"
+	| "one_month_from_now"
 
 /**
  * The unit spanned by a relative "is relative to today" date range.
@@ -1407,22 +1669,36 @@ export type RelativeDateRangeUnit = "day" | "week" | "month" | "year"
  * Which date a date property filter compares against. Notion date properties
  * can hold a range, and `end_date` reads the far end of it.
  */
-export type DateFilterMode = "start_date" | "end_date"
+export type DateFilterMode = "end_date" | "start_date"
 
 export type ExactDatePropertyFilterValue = { type: "exact"; value: string }
 
 export type RelativeDatePropertyFilterValue = {
-  type: "relative"
-  value: RelativeDatePreset
+	type: "relative"
+	value: RelativeDatePreset
 }
 
 export type RelativeToTodayDatePropertyFilterValue = {
-  type: "relative_to_today"
-  value: {
-    direction: "past" | "next" | "this"
-    count?: number
-    unit: RelativeDateRangeUnit
-  }
+	type: "relative_to_today"
+	value: {
+		direction: "past" | "next" | "this"
+		count?: number
+		unit: RelativeDateRangeUnit
+	}
+}
+
+/**
+ * Value for the `date_is_within` operator, shown as "Is between" in the UI.
+ *
+ * Bounds are inclusive `YYYY-MM-DD` dates; supplying only one leaves the range
+ * open at the other end.
+ *
+ */
+export type ExactRangeDatePropertyFilterValue = {
+	type: "exact_range"
+	value:
+		| { startDate: string; endDate?: string }
+		| { startDate?: string; endDate: string }
 }
 
 /**
@@ -1437,10 +1713,10 @@ export type RelativeToTodayDatePropertyFilterValue = {
  *
  */
 export type DatePropertyFilterValue =
-  | ExactDatePropertyFilterValue
-  | RelativeDatePropertyFilterValue
-  | RelativeToTodayDatePropertyFilterValue
-  | ExactRangeDatePropertyFilterValue
+	| ExactDatePropertyFilterValue
+	| RelativeDatePropertyFilterValue
+	| RelativeToTodayDatePropertyFilterValue
+	| ExactRangeDatePropertyFilterValue
 
 /**
  * Date property filter.
@@ -1510,50 +1786,57 @@ export type DatePropertyFilterValue =
  * }
  *
  */
-export type DatePropertyFilter =
-  | ({
-      propertyType: DatePropertyTypes
-      operator:
-        | "date_is"
-        | "date_is_before"
-        | "date_is_after"
-        | "date_is_on_or_before"
-        | "date_is_on_or_after"
-      value: ExactDatePropertyFilterValue | RelativeDatePropertyFilterValue
-      dateFilterMode?: DateFilterMode
-    } & BasePropertyFilter)
-  | ({
-      propertyType: DatePropertyTypes
-      operator: "date_is_relative_to"
-      value: RelativeToTodayDatePropertyFilterValue
-      dateFilterMode?: DateFilterMode
-    } & BasePropertyFilter)
-  | ({
-      propertyType: DatePropertyTypes
-      operator: "date_is_within"
-      value: ExactRangeDatePropertyFilterValue
-      dateFilterMode?: DateFilterMode
-    } & BasePropertyFilter)
+export type DatePropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> =
+	| ({
+			propertyType: DatePropertyTypes
+			operator:
+				| "date_is"
+				| "date_is_after"
+				| "date_is_before"
+				| "date_is_on_or_after"
+				| "date_is_on_or_before"
+			value: ExactDatePropertyFilterValue | RelativeDatePropertyFilterValue
+			dateFilterMode?: DateFilterMode
+	  } & Target)
+	| ({
+			propertyType: DatePropertyTypes
+			operator: "date_is_relative_to"
+			value: RelativeToTodayDatePropertyFilterValue
+			dateFilterMode?: DateFilterMode
+	  } & Target)
+	| ({
+			propertyType: DatePropertyTypes
+			operator: "date_is_within"
+			value: ExactRangeDatePropertyFilterValue
+			dateFilterMode?: DateFilterMode
+	  } & Target)
 
-export type RelationPropertyFilter = {
-  propertyType: Extract<PropertyType, "relation">
-  operator: "relation_contains" | "relation_does_not_contain"
-  /** References related pages, or the current page when rendered as a page-layout tab. */
-  value:
-    | { type: "exact"; value: Array<ResourceId> }
-    | { type: "relative"; value: "this_page" }
-} & BasePropertyFilter
+export type RelationPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: Extract<PropertyType, "relation">
+	operator: "relation_contains" | "relation_does_not_contain"
+	/** References related pages, or the current page when rendered as a page-layout tab. */
+	value:
+		| { type: "exact"; value: Array<ResourceId<"page">> }
+		| { type: "relative"; value: "this_page" }
+} & Target
 
 /**
  * Person property filter — matches rows whose person property contains (or
  * does not contain) the viewer (the `"me"` template variable, resolved at
  * read time).
  */
-export type PersonPropertyFilter = {
-  propertyType: "created_by" | "last_edited_by" | "person"
-  operator: "person_contains" | "person_does_not_contain"
-  value: [{ type: "relative"; value: "me" }]
-} & BasePropertyFilter
+export type PersonPropertyFilter<
+	Target extends { type: "property" } = BasePropertyFilter,
+> = {
+	propertyType: "created_by" | "last_edited_by" | "person"
+	operator: "person_contains" | "person_does_not_contain"
+	// TODO: Support more Person property types in the future
+	value: [{ type: "relative"; value: "me" }]
+} & Target
 
 /**
  * Filter schema for filtering database views by property values.
@@ -1571,29 +1854,29 @@ export type PersonPropertyFilter = {
  *   value: "Project"
  * }
  */
-export type PropertyFilterSchema =
-  | TextPropertyFilter
-  | NumberPropertyFilter
-  | CheckboxPropertyFilter
-  | SelectPropertyFilter
-  | MultiSelectPropertyFilter
-  | StatusPropertyFilter
-  | DatePropertyFilter
-  | RelationPropertyFilter
-  | PersonPropertyFilter
+export type PropertyFilterSchema<
+	Target extends { type: "property" } = BasePropertyFilter,
+> =
+	| TextPropertyFilter<Target>
+	| NumberPropertyFilter<Target>
+	| CheckboxPropertyFilter<Target>
+	| SelectPropertyFilter<Target>
+	| MultiSelectPropertyFilter<Target>
+	| StatusPropertyFilter<Target>
+	| DatePropertyFilter<Target>
+	| RelationPropertyFilter<Target>
+	| PersonPropertyFilter<Target>
 
 export type FilterSchema = Array<PropertyFilterSchema | AdvancedFilterSchema>
 
-/**
- */
 export type AdvancedFilterSchema = {
-  type: "advanced"
-  operator: "and" | "or"
-  filters: FilterSchema
+	type: "advanced"
+	operator: "and" | "or"
+	filters: FilterSchema
 }
 
 /**
- * Base view schema shared by all view types.
+ * Base view schema shared by data-source-backed view types.
  *
  * `dataSourceResourceId` must reference a data source created by the script or
  * supplied through existing resources.
@@ -1625,120 +1908,436 @@ export type AdvancedFilterSchema = {
  * })
  */
 export type BaseViewSchema = {
-  resourceId: ResourceId
-  name?: string
-  /**
-   * Notion icon shown in the view tab, including tabs in database page layouts.
-   * View icons do not support emoji or uploaded files. Omit to use the default
-   * icon for the view type.
-   */
-  icon?: NotionIcon
-  type: ViewType
-  /** Resource ID of a script-created or existing data source. */
-  dataSourceResourceId: ResourceId
-  /**
-   * Optional resource ID of a template page in this view's data source to use as
-   * the view default template.
-   *
-   * The referenced page must be created with `template: true` and be parented to
-   * this same data source.
-   */
-  defaultTemplate?: ResourceId
-  /**
-   * Optional: create this view as a linked view referenced by `<database>` tags
-   * in page content markdown or use it as a tab in a database layout. It does
-   * not attach to the database block's main view tabs.
-   */
-  ephemeral?: boolean
-  sorts?: Array<PropertyViewSortSchema>
-  /** Optional filter to control which pages appear in this view. */
-  filters?: FilterSchema
-  /** Whether page icons are shown in this view. */
-  showPageIcon?: boolean
+	resourceId: ResourceId
+	name?: string
+	/**
+	 * Notion icon shown in the view tab, including tabs in database page layouts.
+	 * View icons do not support emoji or uploaded files. Omit to use the default
+	 * icon for the view type.
+	 */
+	icon?: NotionIcon
+	type: Exclude<ViewType, "dashboard">
+	/** Resource ID of a script-created or existing data source. */
+	dataSourceResourceId: ResourceId
+	/**
+	 * Optional resource ID of a template page in this view's data source to use as
+	 * the view default template.
+	 *
+	 * The referenced page must be created with `template: true` and be parented to
+	 * this same data source.
+	 */
+	defaultTemplate?: ResourceId
+	/**
+	 * Optional: create this view as a linked view referenced by `<database>` tags
+	 * in page content markdown or use it as a tab in a database layout. It does
+	 * not attach to the database block's main view tabs.
+	 */
+	ephemeral?: boolean
+	sorts?: Array<PropertyViewSortSchema>
+	/** Optional filter to control which pages appear in this view. */
+	filters?: FilterSchema
+	/** Whether page icons are shown in this view. */
+	showPageIcon?: boolean
+	/** How pages open from this view. */
+	openPagesIn?: "side_peek" | "center_peek" | "full_page"
+}
+
+/**
+ * A form view attached to a data source.
+ *
+ */
+export type FormViewSchema = Omit<BaseViewSchema, "type" | "icon"> & {
+	type: "form"
+	title?: string
+	description?: string
+	icon?: NotionAsCodeIcon
+	cover?: PageCoverReference
+	defaultTemplate?: never
+	/** Forms must be attached to the original data source, not a linked view. */
+	ephemeral?: never
+	sorts?: never
+	filters?: never
+	showPageIcon?: never
+	openPagesIn?: never
+	questions?: Array<FormQuestion>
 }
 
 export type TableViewSchema = BaseViewSchema & {
-  type: "table"
-  properties?: Array<PropertyFormat>
-  wrap?: boolean
-  groupBy?: GroupByFormat
+	type: "table"
+	properties?: Array<PropertyFormat>
+	wrap?: boolean
+	/** Hide vertical lines between table columns. Omit to keep the current setting. */
+	hideVerticalLines?: boolean
+	groupBy?: GroupByFormat
 }
 
-export type BoardViewSchema = BaseViewSchema & {
-  type: "board"
-  properties?: Array<PropertyFormat>
-  groupBy?: GroupByFormat
-  columns?: Array<GroupFormat>
-  cover?: CoverFormat
-  coverSize?: CoverSizeFormat
-  coverAspect?: CoverAspectFormat
-  wrap?: boolean
-}
+export type BoardViewGrouping = {
+	groupBy?: GroupByFormat & {
+		/** Color board column backgrounds. */
+		colorColumns?: boolean
+	}
+} & (
+	| { subGroupBy?: never }
+	| {
+			groupBy: GroupByFormat
+			/** Group board rows separately from the columns. */
+			subGroupBy: GroupByFormat
+	  }
+)
+
+export type BoardViewSchema = BaseViewSchema &
+	BoardViewGrouping & {
+		type: "board"
+		properties?: Array<PropertyFormat>
+		columns?: Array<GroupFormat>
+		cover?: CoverFormat
+		coverSize?: CoverSizeFormat
+		coverAspect?: CoverAspectFormat
+		wrap?: boolean
+	}
 
 export type CalendarViewSchema = BaseViewSchema & {
-  type: "calendar"
-  properties?: Array<PropertyFormat>
-  /**
-   * REQUIRED: ResourceId of the date property to use for the calendar.
-   * Must match the `resourceId` of a date property in the database schema.
-   *
-   * @example
-   * calendarBy: "due-date-prop"  // resourceId of a property of type "date"
-   */
-  calendarBy: ResourceId
-  showWeekends?: boolean
+	type: "calendar"
+	properties?: Array<PropertyFormat>
+	/**
+	 * REQUIRED: ResourceId of the date property to use for the calendar.
+	 * Must match the `resourceId` of a date property in the database schema.
+	 *
+	 * @example
+	 * calendarBy: "due-date-prop"  // resourceId of a property of type "date"
+	 */
+	calendarBy: ResourceId
+	showWeekends?: boolean
+	/** Show a week or month. Omit to keep the current setting. */
+	viewRange?: "week" | "month"
+	/** Wrap page titles. */
+	wrapTitle?: boolean
+}
+
+/**
+ * Shows pages as map pins using a Place property from this data source.
+ */
+export type MapViewSchema = BaseViewSchema & {
+	type: "map"
+	mapBy: ResourceId<"property">
+	properties?: never
 }
 
 export type ListViewSchema = BaseViewSchema & {
-  type: "list"
-  properties?: Array<PropertyFormat>
-  groupBy?: GroupByFormat
+	type: "list"
+	properties?: Array<PropertyFormat>
+	/** Click page names to edit them on desktop. Omit to keep the current setting. */
+	editTitle?: boolean
+	groupBy?: GroupByFormat
 }
 
 export type GalleryViewSchema = BaseViewSchema & {
-  type: "gallery"
-  properties?: Array<PropertyFormat>
-  cover?: CoverFormat
-  coverSize?: CoverSizeFormat
-  coverAspect?: CoverAspectFormat
+	type: "gallery"
+	properties?: Array<PropertyFormat>
+	/** Group cards by a property. Omit to keep the current grouping. */
+	groupBy?: GroupByFormat
+	cover?: CoverFormat
+	coverSize?: CoverSizeFormat
+	coverAspect?: CoverAspectFormat
+	/** Arrange card properties as a list or compact rows. */
+	cardLayout?: "list" | "compact"
+	/**
+	 * Set to true to wrap every card property. Set to false to keep every card
+	 * property on one line, even if it was wrapped before.
+	 * Omit to keep the current setting.
+	 */
+	wrap?: boolean
 }
 
 export type FeedViewSchema = BaseViewSchema & {
-  type: "feed"
-  properties?: Array<PropertyFormat>
-  wrap?: boolean
-  showAuthorByline?: boolean
+	type: "feed"
+	properties?: Array<PropertyFormat>
+	wrap?: boolean
+	showAuthorByline?: boolean
 }
 
 export type TimelineViewSchema = BaseViewSchema & {
-  type: "timeline"
-  properties?: Array<PropertyFormat>
-  tableProperties?: Array<PropertyFormat>
-  /**
-   * REQUIRED: ResourceId of the date property to use for the timeline start.
-   * Must match the `resourceId` of a date property in the database schema.
-   *
-   * @example
-   * timelineBy: "start-date-prop"  // resourceId of a property of type "date"
-   */
-  timelineBy: ResourceId
-  /**
-   * Optional: ResourceId of the date property to use for the timeline end
-   * (for date ranges). Must match the `resourceId` of a date property in
-   * the database schema.
-   */
-  timelineByEnd?: ResourceId
-  showTable?: boolean
+	type: "timeline"
+	properties?: Array<PropertyFormat>
+	tableProperties?: Array<PropertyFormat>
+	/**
+	 * REQUIRED: ResourceId of the date property to use for the timeline start.
+	 * Must match the `resourceId` of a date property in the database schema.
+	 *
+	 * @example
+	 * timelineBy: "start-date-prop"  // resourceId of a property of type "date"
+	 */
+	timelineBy: ResourceId
+	/**
+	 * Optional: ResourceId of the date property to use for the timeline end
+	 * (for date ranges). Must match the `resourceId` of a date property in
+	 * the database schema.
+	 */
+	timelineByEnd?: ResourceId
+	showTable?: boolean
+}
+
+/**
+ * Chooses how to turn pages into one chart value, such as a count or an average.
+ */
+export type ChartAggregationSchema =
+	| { operator: "count"; target?: never }
+	| {
+			operator: "sum" | "average" | "median" | "min" | "max"
+			target: { type: "number"; property: ResourceId<"property"> }
+	  }
+
+/**
+ * Calculates a value from a Number property. Range is highest minus lowest.
+ */
+export type NumberChartAggregationSchema =
+	| ChartAggregationSchema
+	| {
+			operator: "range"
+			target: { type: "number"; property: ResourceId<"property"> }
+	  }
+
+/**
+ * A Number chart that counts pages or calculates a value from a Number property.
+ */
+export type NumberChartSchema = {
+	type: "number"
+	aggregation: NumberChartAggregationSchema
+	/** Number charts show one value, with no bars or lines to split into stacks. */
+	stackBy?: never
+	height?: "small" | "medium" | "large" | "extra_large"
+} & ({ showTitle: true; title?: string } | { showTitle?: false; title?: never })
+
+/**
+ * A Donut chart that counts pages or calculates Number values for each group.
+ */
+export type DonutChartSchema = {
+	type: "donut"
+	groupBy: SelectGroupByFormat | StatusGroupByFormat | CheckboxGroupByFormat
+	aggregation: ChartAggregationSchema
+	/** Donut slices form one set of groups, with no second set to stack. */
+	stackBy?: never
+	height?: "small" | "medium" | "large" | "extra_large"
+}
+
+/**
+ * Groups chart dates by day, week, month, year, or relative to today.
+ */
+export type ChartDateGroupByFormat = GroupByFormatBase & {
+	type: "date" | "created_time" | "last_edited_time"
+	dateBy: "relative" | "day" | "week" | "month" | "year"
+}
+
+/**
+ * Splits each bar or line into smaller groups, such as sales by region.
+ */
+export type ChartStackBySchema = (
+	| SelectGroupByFormat
+	| StatusGroupByFormat
+	| CheckboxGroupByFormat
+) & {
+	property: ResourceId<"property">
+}
+
+/**
+ * A Bar, Column, or Line chart compares groups of pages, such as sales by month.
+ * One axis shows the groups; the other shows the value chosen by aggregation.
+ */
+export type AxisChartSchema = {
+	type: "bar" | "column" | "line"
+	groupBy:
+		| SelectGroupByFormat
+		| StatusGroupByFormat
+		| ChartDateGroupByFormat
+		| CheckboxGroupByFormat
+	aggregation: ChartAggregationSchema
+	/**
+	 * Splits each bar or line into groups from this property.
+	 * Omit to keep saved stacks, including stacks made in Notion.
+	 * Set false to remove stacks. Omitted nested settings stay unchanged
+	 * for the same property and type; a different property or type uses native defaults.
+	 */
+	stackBy?: false | ChartStackBySchema
+	height?: "small" | "medium" | "large" | "extra_large"
+}
+
+export type ChartViewSchema = BaseViewSchema & {
+	type: "chart"
+	chart: NumberChartSchema | DonutChartSchema | AxisChartSchema
+	properties?: never
+	openPagesIn?: never
+}
+
+export type CustomViewSchema = Omit<
+	BaseViewSchema,
+	| "type"
+	| "sorts"
+	| "filters"
+	| "showPageIcon"
+	| "defaultTemplate"
+	| "openPagesIn"
+> & {
+	type: "custom"
+	/**
+	 * Capability key; must contain at least one non-whitespace character.
+	 * @matchesRegExp /\S/
+	 */
+	customBlockKey: string
+	sorts?: never
+	filters?: never
+	properties?: never
+	showPageIcon?: never
+	defaultTemplate?: never
+	openPagesIn?: never
+}
+
+/**
+ * A property filter shared by dashboard views that use its data source.
+ */
+export type DashboardPropertyFilter = PropertyFilterSchema<
+	{ type: "property" } & (
+		| {
+				/**
+				 * Notion as Code property resource ID for a filter on one data source.
+				 * Widgets that use this property's data source share the filter.
+				 */
+				propertyId: ResourceId<"property">
+				propertyIds?: never
+				name?: never
+		  }
+		| {
+				/**
+				 * Notion as Code property resource IDs, one property per data source.
+				 * Widgets that use these data sources share the same filter.
+				 */
+				propertyIds: Array<ResourceId<"property">>
+				propertyId?: never
+				/**
+				 * Name shown on a dashboard filter for two or more data sources.
+				 * Omit or leave blank to show the property name.
+				 */
+				name?: string
+		  }
+	)
+>
+
+/**
+ * A dashboard brings several views together in one layout.
+ */
+export type DashboardViewSchema = {
+	type: "dashboard"
+	resourceId: ResourceId<"view">
+	name?: string
+	/** Rows of views arranged in the dashboard. */
+	rows: Array<DashboardRow>
+	/**
+	 * Show view icons in dashboard headings.
+	 * Omit to keep the saved setting, or use the product default for a new dashboard.
+	 */
+	showViewIcons?: boolean
+	/**
+	 * Icon shown in the dashboard's database view tab. Colors are not supported.
+	 * Omit to keep the saved icon, or use the product default for a new dashboard.
+	 */
+	icon?: Omit<NotionIcon, "color"> & { color?: never }
+	dataSourceResourceId?: never
+	ephemeral?: never
+	defaultTemplate?: never
+	/** Omit to keep saved filters. An empty list clears them. */
+	filters?: Array<DashboardPropertyFilter>
+	sorts?: never
+}
+
+/**
+ * An ordered dashboard row.
+ */
+export type DashboardRow = {
+	views: Array<DashboardRowView>
+	/** "auto" fits content. A number sets pixels. Omit for the product default. */
+	height?: "auto" | number
+}
+
+/**
+ * View configuration shared by dashboard-owned views.
+ */
+export type BaseDashboardRowView = (
+	| (Omit<
+			BoardViewSchema,
+			"ephemeral" | "resourceId" | "groupBy" | "subGroupBy"
+	  > &
+			BoardViewGrouping)
+	| Omit<CalendarViewSchema, "ephemeral" | "resourceId">
+	| Omit<ChartViewSchema, "ephemeral" | "resourceId">
+	| Omit<FeedViewSchema, "ephemeral" | "resourceId">
+	| Omit<GalleryViewSchema, "ephemeral" | "resourceId">
+	| Omit<ListViewSchema, "ephemeral" | "resourceId">
+	| Omit<TableViewSchema, "ephemeral" | "resourceId">
+	| Omit<TimelineViewSchema, "ephemeral" | "resourceId">
+) & {
+	resourceId?: undefined
+	ephemeral?: undefined
+}
+
+/**
+ * A view displayed in a dashboard.
+ */
+export type DashboardRowView = BaseDashboardRowView & {
+	/** Whole grid columns, at least 2. Set every width in a row, totaling 12, or omit all widths. */
+	width?: number
 }
 
 export type ViewSchema =
-  | TableViewSchema
-  | BoardViewSchema
-  | CalendarViewSchema
-  | ListViewSchema
-  | GalleryViewSchema
-  | FeedViewSchema
-  | TimelineViewSchema
+	| TableViewSchema
+	| BoardViewSchema
+	| CalendarViewSchema
+	| ListViewSchema
+	| GalleryViewSchema
+	| MapViewSchema
+	| FeedViewSchema
+	| TimelineViewSchema
+	| ChartViewSchema
+	| CustomViewSchema
+	| DashboardViewSchema
+	| FormViewSchema
+
+/**
+ * Checks form options when the view's data source has a declared schema.
+ * Saved data sources without a schema are checked when the script runs.
+ */
+export type ViewForDataSources<
+	DS extends Array<Pick<DataSourceSchema, "resourceId" | "properties">>,
+	View extends ViewSchema,
+> = View extends FormViewSchema
+	? View["dataSourceResourceId"] extends DS[number]["resourceId"]
+		? View & {
+				questions?: Array<
+					FormQuestionForProperty<
+						Extract<
+							DS[number],
+							{ resourceId: View["dataSourceResourceId"] }
+						>["properties"][number]
+					>
+				>
+			}
+		: View
+	: View
+
+export type ResourceOptions = {
+	/**
+	 * Allows a script to use a database without managing its configuration.
+	 * Supports databases with exactly one data source.
+	 *
+	 * - No saved mappings for the database, data source, properties, views, or
+	 *   page layout: create the database and data source, then save their mappings.
+	 * - Complete mappings: validate the database and use it as a reference without
+	 *   changing its configuration, even if Notion as Code created it earlier.
+	 * - Partial or invalid mappings: fail without creating a replacement.
+	 *
+	 * Names can differ, and extra properties and views are preserved.
+	 * Omit this option or set it to false to manage the database normally.
+	 */
+	selectable?: boolean
+}
 
 /**
  * Arguments for creating a database.
@@ -1747,51 +2346,62 @@ export type ViewSchema =
  * Notion as Code script. Parenting to existing records outside the script is not supported
  * for permission safety reasons.
  */
-export type DatabaseIntent = {
-  resourceId: ResourceId
-  parent: Parent
-  dataSources: Array<DataSourceSchema>
-  views?: Array<ViewSchema>
-  /**
-   * Icon for the database. Can be an emoji or a notion_icon (looked up via semantic search).
-   */
-  icon?: NotionAsCodeIcon
-  /**
-   * Optional cover for the database page.
-   */
-  cover?: PageCoverReference
-  /**
-   * Whether to hide the data source title above an inline database. Defaults to false.
-   */
-  hideDataSourceTitle?: boolean
-  /**
-   * Whether to hide the default database title when it is empty. Defaults to false.
-   *
-   * For a database that owns multiple data sources, including one that also links
-   * to another database, Notion otherwise generates a default title when left empty.
-   * Setting this to true would hide these default titles.
-   *
-   * Some examples look like this:
-   * - Multiple owned data sources: "First DB and Second DB"
-   * - Owned and linked data sources: "First DB and View of Other DB"
-   */
-  hideDatabaseTitleIfEmpty?: boolean
-  /**
-   * Optional name for the database. For a linked views-only database (one with
-   * no data sources), this is applied directly to the database block as its title.
-   */
-  name?: string
-  /**
-   * Optional description for the database. A database with a description must
-   * have at least one data source, i.e. a purely linked database should not
-   * have a description set on it.
-   */
-  description?: string
+export type DatabaseIntent = ResourceOptions & {
+	resourceId: ResourceId
+	parent: Parent
+	dataSources: Array<DataSourceSchema>
+	views?: Array<ViewSchema>
+	/**
+	 * Icon for the database. Can be an emoji or a notion_icon (looked up via semantic search).
+	 */
+	icon?: NotionAsCodeIcon
+	/**
+	 * Optional cover for the database page.
+	 */
+	cover?: PageCoverReference
+	/**
+	 * Whether to hide the data source title above an inline database.
+	 * Omit to keep the saved setting. New databases default to false.
+	 */
+	hideDataSourceTitle?: boolean
+	/**
+	 * Whether to hide the default database title when it is empty.
+	 * Omit to keep the saved setting. New databases default to false.
+	 *
+	 * For a database that owns multiple data sources, including one that also links
+	 * to another database, Notion otherwise generates a default title when left empty.
+	 * Setting this to true would hide these default titles.
+	 *
+	 * Some examples look like this:
+	 * - Multiple owned data sources: "First DB and Second DB"
+	 * - Owned and linked data sources: "First DB and View of Other DB"
+	 */
+	hideDatabaseTitleIfEmpty?: boolean
+	/**
+	 * Optional name for the database. For a linked views-only database (one with
+	 * no data sources), this is applied directly to the database block as its title.
+	 */
+	name?: string
+	/**
+	 * Optional description for the database. A database with a description must
+	 * have at least one data source, i.e. a purely linked database should not
+	 * have a description set on it.
+	 */
+	description?: string
 }
 
 export type SpaceUserMember = {
-  role: "page_guest" | "restricted_member" | "member" | "owner"
+	role: "page_guest" | "restricted_member" | "member" | "owner"
 } & ({ userId: string } | { email: string })
+
+export type SpaceSettings = {
+	/** Prevents public forms, page links, and Notion Sites. Requires an Enterprise workspace. */
+	disablePublicAccess?: true
+	/** Prevents pages from moving or duplicating into other workspaces. Requires an Enterprise workspace. */
+	disableMoveToSpace?: true
+	/** Prevents page exports. Requires an Enterprise workspace. */
+	disableExport?: true
+}
 
 /**
  * Arguments for creating a space.
@@ -1801,22 +2411,23 @@ export type SpaceUserMember = {
  * run in a freshly created space where the executing user has full ownership.
  */
 export type SpaceIntent = {
-  resourceId: ResourceId
-  name: string
-  /**
-   * Icon for the space. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
-   */
-  icon?: NotionAsCodeIcon
-  /**
-   * Additional members to add to the workspace.
-   * The executing actor is always added automatically as an owner.
-   */
-  members?: SpaceUserMember[]
+	resourceId: ResourceId
+	name: string
+	/**
+	 * Icon for the space. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
+	 */
+	icon?: NotionAsCodeIcon
+	/**
+	 * Additional members to add to the workspace.
+	 * The executing actor is always added automatically as an owner.
+	 */
+	members?: SpaceUserMember[]
+	settings?: SpaceSettings
 }
 
 export type TeamspaceMember = {
-  userId: string
-  role: "owner" | "member"
+	userId: string
+	role: "owner" | "member"
 }
 
 export type TeamspaceAccessLevel = "default" | "open" | "closed" | "private"
@@ -1829,15 +2440,32 @@ export type TeamspaceAccessLevel = "default" | "open" | "closed" | "private"
  * permission safety reasons.
  */
 export type TeamspaceIntent = {
-  resourceId: ResourceId
-  name: string
-  accessLevel: TeamspaceAccessLevel
-  parent?: Parent
-  /**
-   * Icon for the teamspace. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
-   */
-  icon?: NotionAsCodeIcon
-  description?: string
+	resourceId: ResourceId
+	name: string
+	accessLevel: TeamspaceAccessLevel
+	parent?: Parent
+	/**
+	 * Icon for the teamspace. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
+	 */
+	icon?: NotionAsCodeIcon
+	description?: string
+}
+
+/**
+ * Declares a group in the workspace used by this run.
+ * Reusing its resource ID changes only the name, and only when it differs.
+ * Existing members and settings are preserved.
+ */
+export type GroupIntent = {
+	resourceId: ResourceId<"group">
+	name: string
+}
+
+/**
+ * Handle returned when declaring a group.
+ */
+export type GroupHandle = {
+	resourceId: ResourceId<"group">
 }
 
 /**
@@ -1858,48 +2486,360 @@ export type TeamspaceIntent = {
  *
  */
 export type CustomAgentRecurrenceSchedule = (
-  | DatabaseRecurrenceSchedule
-  | HourlyRecurrenceSchedule
+	| DatabaseRecurrenceSchedule
+	| HourlyRecurrenceSchedule
 ) & {
-  type: "recurrence"
+	type: "recurrence"
 }
 
 export type CustomAgentTriggerBase = {
-  resourceId: ResourceId
-  /** Whether the trigger is active. Defaults to true. */
-  enabled?: boolean
+	resourceId: ResourceId
+	/** Whether the trigger is active. Defaults to true. */
+	enabled?: boolean
 }
 
 export type CustomAgentRecurrenceTrigger = CustomAgentTriggerBase &
-  CustomAgentRecurrenceSchedule
+	CustomAgentRecurrenceSchedule
+
+export type PropertyEditedTriggerCondition = { type: "property_edited" }
+
+export type EmptyPropertyTriggerCondition = {
+	type: "property_filter"
+	operator: "is_empty"
+}
+
+export type TextPropertyTriggerCondition =
+	| EmptyPropertyTriggerCondition
+	| {
+			type: "property_filter"
+			operator:
+				| "string_contains"
+				| "string_does_not_contain"
+				| "string_ends_with"
+				| "string_is"
+				| "string_is_not"
+				| "string_starts_with"
+			value: string
+	  }
+
+export type NumberPropertyTriggerCondition =
+	| EmptyPropertyTriggerCondition
+	| {
+			type: "property_filter"
+			operator:
+				| "number_does_not_equal"
+				| "number_equals"
+				| "number_greater_than"
+				| "number_greater_than_or_equal_to"
+				| "number_less_than"
+				| "number_less_than_or_equal_to"
+			value: number
+	  }
+
+export type CheckboxPropertyTriggerCondition = {
+	type: "property_filter"
+	operator: "checkbox_is"
+	value: boolean
+}
+
+export type SelectPropertyTriggerCondition =
+	| EmptyPropertyTriggerCondition
+	| {
+			type: "property_filter"
+			operator: "enum_is" | "enum_is_not"
+			value: Array<string>
+	  }
+
+export type MultiSelectPropertyTriggerCondition =
+	| EmptyPropertyTriggerCondition
+	| {
+			type: "property_filter"
+			operator: "enum_contains" | "enum_does_not_contain"
+			value: Array<string>
+	  }
+
+export type StatusPropertyTriggerCondition =
+	| EmptyPropertyTriggerCondition
+	| {
+			type: "property_filter"
+			operator: "status_is" | "status_is_not"
+			value: Array<string>
+	  }
 
 /**
- * Runs when a page is added to the selected data source.
+ * A condition on one property in a page trigger.
+ * A value filter checks the page value after an edit.
+ */
+export type PropertyTriggerCondition =
+	| PropertyEditedTriggerCondition
+	| TextPropertyTriggerCondition
+	| NumberPropertyTriggerCondition
+	| CheckboxPropertyTriggerCondition
+	| SelectPropertyTriggerCondition
+	| MultiSelectPropertyTriggerCondition
+	| StatusPropertyTriggerCondition
+
+/**
+ * Selects conditions by the property IDs and types in a data source schema.
+ */
+export type PropertyConditionsForDataSource<
+	Properties extends Array<PropertySchemaDefinition>,
+> = {
+	[Property in Properties[number] as Property["resourceId"]]?:
+		| PropertyEditedTriggerCondition
+		| (Property extends {
+				type: "title" | "text" | "url" | "email" | "phone_number"
+		  }
+				? TextPropertyTriggerCondition
+				: never)
+		| (Property extends { type: "number" }
+				? NumberPropertyTriggerCondition
+				: never)
+		| (Property extends { type: "checkbox" }
+				? CheckboxPropertyTriggerCondition
+				: never)
+		| (Property extends { type: "select" }
+				? SelectPropertyTriggerCondition
+				: never)
+		| (Property extends { type: "multi_select" }
+				? MultiSelectPropertyTriggerCondition
+				: never)
+		| (Property extends { type: "status" }
+				? StatusPropertyTriggerCondition
+				: never)
+		| undefined
+}
+
+/**
+ * Runs an automation when a page is added.
+ */
+export type PageAddedAutomationEvent = {
+	type: "page_added"
+}
+
+/**
+ * Runs an automation when a property is updated.
+ */
+export type PropertyUpdatedAutomationEvent = {
+	type: "property_updated"
+	/**
+	 * Property edit conditions keyed by each property's resource ID.
+	 *
+	 * For database automations, omit this field to run on any property edit.
+	 * For custom agents, omit this field and set `triggerWhenPageContentEdited: true`
+	 * to watch only page content edits.
+	 * TODO: Add support for any-property-edit for custom agents.
+	 *
+	 * An empty object is invalid.
+	 *
+	 * @example Trigger when the name property is edited:
+	 * propertyConditions: {
+	 *     "support-request-name": {
+	 *         type: "property_edited",
+	 *     },
+	 * }
+	 */
+	propertyConditions?: Record<ResourceId<"property">, PropertyTriggerCondition>
+}
+
+/**
+ * Watches a whole data source or pages that match a view's saved filters.
+ * Set the target to one data source or one view. View filters limit triggering,
+ * not the agent's access to the database.
+ */
+export type DataSourceOrViewTarget = {
+	targetResourceId: ResourceId<"datasource" | "view">
+}
+
+/**
+ * Runs when a page is added to the target data source or matches the target view.
  *
  * The custom agent automatically receives read-only access to the database that
  * contains the selected data source. If more permissive access is already
  * granted, that access is used.
  */
 export type CustomAgentPageAddedTrigger = CustomAgentTriggerBase &
-  PageAddedAutomationEvent & {
-    dataSourceResourceId: ResourceId
-    /**
-     * Whether to wait for follow-up edits before the agent runs. Defaults to
-     * true.
-     */
-    waitForEditsToFinish?: boolean
-  }
+	PageAddedAutomationEvent &
+	DataSourceOrViewTarget & {
+		/** Whether to wait for follow-up edits before the agent runs. Defaults to true. */
+		waitForEditsToFinish?: boolean
+	}
+
+/**
+ * Runs when selected properties or page content are edited in the selected
+ * data source.
+ *
+ * The custom agent automatically receives read-only access to the database
+ * that contains the selected data source. If more permissive access is already
+ * granted, that access is used.
+ *
+ * Omit `propertyConditions` and set `triggerWhenPageContentEdited` to `true`
+ * to run the agent only when page content is edited.
+ * When a listed property changes, the agent checks value filters against the
+ * page after the edit. If value filters are present, at least one must match.
+ * A `property_edited` entry selects a property to watch without a value test.
+ */
+export type CustomAgentPropertyUpdatedTrigger = CustomAgentTriggerBase &
+	PropertyUpdatedAutomationEvent & {
+		targetResourceId: ResourceId<"datasource">
+		/**
+		 * Whether page content edits also run the agent. Set this with
+		 * `propertyConditions` to watch both property and page content edits.
+		 * Defaults to false.
+		 */
+		triggerWhenPageContentEdited?: boolean
+		/**
+		 * Whether to wait for follow-up edits before the agent runs. Defaults to
+		 * true.
+		 */
+		waitForEditsToFinish?: boolean
+	}
+
+/**
+ * Runs when a page in the target data source is moved to Trash. For a view
+ * target, the page must match the view's filters before deletion.
+ *
+ * The custom agent automatically receives read-only access to the database that
+ * contains the selected data source. If more permissive access is already
+ * granted, that access is used.
+ */
+export type CustomAgentPageRemovedTrigger = CustomAgentTriggerBase &
+	DataSourceOrViewTarget & {
+		type: "page_removed"
+	}
+
+/**
+ * Runs when someone adds a comment to a page in the selected data source.
+ *
+ * The custom agent automatically receives read-only access to the database that
+ * contains the selected data source. If more permissive access is already
+ * granted, that access is used.
+ */
+export type CustomAgentCommentAddedTrigger = CustomAgentTriggerBase & {
+	type: "comment_added"
+	targetResourceId: ResourceId<"datasource">
+}
+
+/**
+ * Runs when a meeting note in the target data source finishes summarizing. For
+ * a view target, the page must match the view's filters when this occurs.
+ *
+ * The custom agent automatically receives read-only access to the database that
+ * contains the selected data source. If more permissive access is already
+ * granted, that access is used.
+ */
+export type CustomAgentMeetingNoteSummarizedTrigger = CustomAgentTriggerBase &
+	DataSourceOrViewTarget & {
+		type: "meeting_note_summarized"
+	}
 
 /**
  * Defines when a custom agent runs automatically.
  */
 export type CustomAgentTrigger =
-  | CustomAgentRecurrenceTrigger
-  | CustomAgentPageAddedTrigger
-  | CustomAgentPropertyUpdatedTrigger
-  | CustomAgentPageRemovedTrigger
-  | CustomAgentCommentAddedTrigger
-  | CustomAgentMeetingNoteSummarizedTrigger
+	| CustomAgentRecurrenceTrigger
+	| CustomAgentPageAddedTrigger
+	| CustomAgentPropertyUpdatedTrigger
+	| CustomAgentPageRemovedTrigger
+	| CustomAgentCommentAddedTrigger
+	| CustomAgentMeetingNoteSummarizedTrigger
+
+/**
+ * Defines access levels for resources that a custom agent can use.
+ *
+ * These values map to Notion module permissions: full access, content editing,
+ * commenting, and read-only.
+ */
+export type CustomAgentAccessLevel = "comment" | "edit" | "fullAccess" | "view"
+
+/**
+ * Grants a custom agent access to a page or database resource.
+ */
+export type CustomAgentAccess = {
+	resourceId: ResourceId
+	level: CustomAgentAccessLevel
+}
+
+/**
+ * URL trust settings for a custom agent.
+ *
+ * Set `{ type: "all" }` to trust every HTTP and HTTPS URL. URL trust is
+ * independent from `webAccess`: an agent can trust URLs without being granted
+ * web search access.
+ *
+ * Set `{ type: "list", urls: [...] }` to trust up to 20 listed URL globs. An
+ * empty list disables URL trust.
+ */
+export type CustomAgentTrustedUrls =
+	| {
+			type: "all"
+	  }
+	| {
+			type: "list"
+			urls: Array<string>
+	  }
+
+/**
+ * Defines an event that runs a database automation.
+ */
+export type DatabaseAutomationEventTrigger =
+	| PageAddedAutomationEvent
+	| PropertyUpdatedAutomationEvent
+
+/**
+ * Runs a database automation on a recurring schedule.
+ *
+ * Database automations support daily through yearly schedules. Unlike custom
+ * agent triggers, they do not support hourly schedules.
+ */
+export type DatabaseAutomationRecurrenceTrigger = DatabaseRecurrenceSchedule & {
+	type: "recurrence"
+}
+
+export type DatabaseAutomationTriggerConfiguration =
+	| {
+			/**
+			 * How the configured trigger conditions are combined. `all` requires every
+			 * condition to occur. `any` requires at least one. Defaults to `all`. `any`
+			 * cannot combine page-added with an any-property-updated trigger.
+			 */
+			triggerOperator?: "all" | "any"
+			triggers: Array<DatabaseAutomationEventTrigger>
+	  }
+	| {
+			/**
+			 * A recurrence is the automation's only trigger.
+			 * Trigger operators apply only to event triggers.
+			 */
+			triggers: [DatabaseAutomationRecurrenceTrigger]
+			triggerOperator?: never
+	  }
+
+/**
+ * A database automation that runs ordered actions when its triggers fire.
+ * The workspace must be on the Plus plan or higher.
+ */
+export type DatabaseAutomationIntentBase = {
+	resourceId: ResourceId
+	name?: string
+	/** Whether the automation is active. Defaults to true. */
+	enabled?: boolean
+	targetResourceId: ResourceId<"datasource">
+	actions: Array<AutomationAction>
+}
+
+export type DatabaseAutomationIntent = DatabaseAutomationIntentBase &
+	DatabaseAutomationTriggerConfiguration
+
+export type ChildDatabaseAutomationArgs = Omit<
+	DatabaseAutomationIntentBase,
+	"targetResourceId"
+> &
+	DatabaseAutomationTriggerConfiguration
+
+export type DatabaseAutomationHandle = {
+	resourceId: ResourceId
+}
 
 /**
  * Arguments for creating a custom agent.
@@ -1908,137 +2848,141 @@ export type CustomAgentTrigger =
  *
  */
 export type CustomAgentIntent = {
-  resourceId: ResourceId
-  name: string
-  /**
-   * Icon shown next to the agent in the sidebar, agents list, mentions,
-   * and settings. Accepts the two shapes Notion's `data.icon` field
-   * actually persists for workflow rows:
-   * - `{ type: "emoji", emoji: "🛟" }` — written verbatim to `data.icon`.
-   * - `{ type: "notion_icon", description: "rocket", color: "purple" }` —
-   *   resolved to a `/icons/<slug>_<color>.svg` path; exact slug matches
-   *   skip the embeddings round-trip.
-   *
-   * `FileReference` (the third `NotionAsCodeIcon` variant) is intentionally
-   * NOT supported here yet.
-   * [ref:custom_agent_file_uploads]
-   *
-   * When omitted, the workflow row is created without an icon and the
-   * Notion UI renders the default agent avatar.
-   */
-  icon?: EmojiIcon | NotionIcon
-  /**
-   * Markdown instructions that tell the agent how to behave. The string
-   * is parsed as markdown and materialized into a hidden instruction
-   * page (a block tree under the agent's own space), and
-   * `workflow.data.instructions` is set to a `block_page` pointer to
-   * that page rather than to the raw text.
-   *
-   * Use standard markdown — headings, lists, bold, links, etc. — and
-   * the agent runtime will see the rendered page content. Plain text
-   * also works: it becomes a single paragraph block on the instruction
-   * page.
-   *
-   * When omitted, the workflow row is created without instructions.
-   */
-  instructions?: string
-  /**
-   * Inference model identifier for this agent. Currently supports a
-   * curated subset:
-   * - `"ambrosia-tart-high"` — Opus 4.8 (High)
-   * - `"opal-quince-medium"` — GPT 5.5 (Medium)
-   * - `"almond-croissant-low"` — Sonnet 4.6 (Low)
-   *
-   * When omitted the agent inherits the workspace default model.
-   *
-   * TODO: Externalize the model names. These are internal codename
-   * slugs that rotate with model releases; we need a stable external
-   * naming scheme before this becomes a real public surface.
-   * [ref:custom_agent_model_externalize]
-   */
-  model?: "ambrosia-tart-high" | "opal-quince-medium" | "almond-croissant-low"
-  /**
-   * Whether the agent can use the Web Browser and unrestricted internet access.
-   * When omitted, the agent's current setting is left unchanged.
-   */
-  browserUse?: boolean
-  /**
-   * Whether the agent can use web search. Defaults to `false` when omitted for
-   * a new agent. When updating an existing agent, omitting this field preserves
-   * its current web access and domain restrictions.
-   */
-  webAccess?: boolean
-  /**
-   * URL trust policy for this agent. `{ type: "all" }` allows every HTTP and
-   * HTTPS URL, while `{ type: "list", urls: [...] }` allows only the listed URL
-   * globs. For a new agent, omitting this field leaves URL trust disabled; for
-   * an existing agent, omission preserves the current URL trust policy.
-   */
-  trustedUrls?: CustomAgentTrustedUrls
-  /**
-   * Grants the agent access to pages and databases.
-   *
-   * Each entry must reference a page or database created earlier in the same
-   * script or pre-seeded as an existing resource. If an entry references another
-   * resource (for example, a teamspace or workspace), the finalize step throws.
-   *
-   * Enabled data-source triggers require reader access
-   * to the database that contains each data source. The helper recomputes this
-   * minimum from all effective triggers, including existing triggers omitted from
-   * an update. If an explicit grant has a stronger role, the helper retains it.
-   *
-   * For an existing custom agent, omit this field or provide an empty list to
-   * preserve current page and database grants. Each listed resource adds a grant
-   * or replaces its existing grant with the listed role. Grants for unlisted
-   * resources remain unchanged.
-   */
-  access?: Array<CustomAgentAccess>
-  /**
-   * Triggers that can run this agent automatically.
-   *
-   * Newly created custom agents include Notion's standard @mention trigger by
-   * default. That trigger is not configured through this field and is preserved
-   * when Notion as Code updates the trigger types it manages.
-   *
-   * Each listed custom agent trigger is either created or updated by `resourceId`.
-   * Existing triggers that are not listed are left unchanged. An undefined or
-   * empty array also leaves existing triggers unchanged.
-   */
-  triggers?: Array<CustomAgentTrigger>
+	resourceId: ResourceId
+	name: string
+	/**
+	 * Icon shown next to the agent in the sidebar, agents list, mentions,
+	 * and settings. Accepts the two shapes Notion's `data.icon` field
+	 * actually persists for workflow rows:
+	 * - `{ type: "emoji", emoji: "🛟" }` — written verbatim to `data.icon`.
+	 * - `{ type: "notion_icon", description: "rocket", color: "purple" }` —
+	 *   resolved to a `/icons/<slug>_<color>.svg` path; exact slug matches
+	 *   skip the embeddings round-trip.
+	 *
+	 * `FileReference` (the third `NotionAsCodeIcon` variant) is intentionally
+	 * NOT supported here yet.
+	 * [ref:custom_agent_file_uploads]
+	 *
+	 * When omitted, the workflow row is created without an icon and the
+	 * Notion UI renders the default agent avatar.
+	 */
+	icon?: EmojiIcon | NotionIcon
+	/**
+	 * Markdown instructions that tell the agent how to behave. The string
+	 * is parsed as markdown and materialized into a hidden instruction
+	 * page (a block tree under the agent's own space), and
+	 * `workflow.data.instructions` is set to a `block_page` pointer to
+	 * that page rather than to the raw text.
+	 *
+	 * Use standard markdown — headings, lists, bold, links, etc. — and
+	 * the agent runtime will see the rendered page content. Plain text
+	 * also works: it becomes a single paragraph block on the instruction
+	 * page.
+	 *
+	 * When omitted, the workflow row is created without instructions.
+	 */
+	instructions?: string
+	/**
+	 * Inference model identifier for this agent. Currently supports a
+	 * curated subset:
+	 * - `"ambrosia-tart-high"` — Opus 4.8 (High)
+	 * - `"opal-quince-medium"` — GPT 5.5 (Medium)
+	 * - `"almond-croissant-low"` — Sonnet 4.6 (Low)
+	 *
+	 * When omitted the agent inherits the workspace default model.
+	 *
+	 * TODO: Externalize the model names. These are internal codename
+	 * slugs that rotate with model releases; we need a stable external
+	 * naming scheme before this becomes a real public surface.
+	 * [ref:custom_agent_model_externalize]
+	 */
+	model?: "ambrosia-tart-high" | "opal-quince-medium" | "almond-croissant-low"
+	/**
+	 * Whether the agent can use the Web Browser and unrestricted internet access.
+	 * When omitted, the agent's current setting is left unchanged.
+	 */
+	browserUse?: boolean
+	/**
+	 * Whether the agent can use web search. Defaults to `false` when omitted for
+	 * a new agent. When updating an existing agent, omitting this field preserves
+	 * its current web access and domain restrictions.
+	 */
+	webAccess?: boolean
+	/**
+	 * URL trust policy for this agent. `{ type: "all" }` allows every HTTP and
+	 * HTTPS URL, while `{ type: "list", urls: [...] }` allows only the listed URL
+	 * globs. For a new agent, omitting this field leaves URL trust disabled; for
+	 * an existing agent, omission preserves the current URL trust policy.
+	 */
+	trustedUrls?: CustomAgentTrustedUrls
+	/**
+	 * Grants the agent access to pages and databases.
+	 *
+	 * Each entry must reference a page or database created earlier in the same
+	 * script or pre-seeded as an existing resource. If an entry references another
+	 * resource (for example, a teamspace or workspace), the finalize step throws.
+	 *
+	 * Enabled data-source triggers require reader access
+	 * to the database that contains each data source. The helper recomputes this
+	 * minimum from all effective triggers, including existing triggers omitted from
+	 * an update. If an explicit grant has a stronger role, the helper retains it.
+	 *
+	 * For an existing custom agent, omit this field or provide an empty list to
+	 * preserve current page and database grants. Each listed resource adds a grant
+	 * or replaces its existing grant with the listed role. Grants for unlisted
+	 * resources remain unchanged.
+	 */
+	access?: Array<CustomAgentAccess>
+	/**
+	 * Triggers that can run this agent automatically.
+	 *
+	 * Newly created custom agents include Notion's standard @mention trigger by
+	 * default. That trigger is not configured through this field and is preserved
+	 * when Notion as Code updates the trigger types it manages.
+	 *
+	 * Each listed custom agent trigger is either created or updated by `resourceId`.
+	 * Existing triggers that are not listed are left unchanged. An undefined or
+	 * empty array also leaves existing triggers unchanged.
+	 */
+	triggers?: Array<CustomAgentTrigger>
 }
 
 /**
  * Handle returned when creating a custom agent.
  *
- * Mirrors PageHandle / TeamspaceHandle: only the resourceId is exposed so
- * downstream IaC primitives (e.g. sharedResources) can reference the agent
- * by its forward-declared ID.
+ * Like PageHandle and TeamspaceHandle, this handle exposes only `resourceId`.
+ * Other Notion as Code primitives, such as access grants, use that forward-declared ID to
+ * reference the agent.
  */
 export type CustomAgentHandle = {
-  resourceId: ResourceId
+	resourceId: ResourceId
 }
 
 /**
- * Arguments for creating a child page through a page or teamspace handle. The
- * handle supplies the parent automatically.
+ * Arguments for creating a child page through a page, teamspace, or space
+ * handle. The handle supplies the parent automatically. Pages added through a
+ * space handle are private to the user running the script.
  */
 export type ChildPageArgs = Omit<
-  PageIntent,
-  "parent" | "updateExisting" | "template" | "recurrence"
+	PageIntent,
+	"parent" | "updateExisting" | "template" | "recurrence"
 >
 
 /**
- * Arguments for creating a child database through a page or teamspace handle.
- * The handle supplies the parent automatically.
+ * Arguments for creating a child database through a page, teamspace, or space
+ * handle. The handle supplies the parent automatically. Databases added through
+ * a space handle are private to the user running the script.
  */
 export type ChildDatabaseArgs<
-  DS extends {
-    resourceId: ResourceId
-    name: string
-    properties: PropertySchemaDefinition[]
-  }[] = [],
-> = Omit<DatabaseIntent, "parent" | "dataSources"> & {
-  dataSources?: DS
+	DS extends {
+		resourceId: ResourceId
+		name: string
+		properties: PropertySchemaDefinition[]
+	}[] = [],
+	Views extends ViewSchema[] = ViewSchema[],
+> = Omit<DatabaseIntent, "parent" | "dataSources" | "selectable" | "views"> & {
+	dataSources?: DS
+	views?: (Views & NoInfer<ViewForDataSources<DS, Views[number]>[]>) | undefined
 }
 
 /**
@@ -2058,96 +3002,108 @@ export type ChildDatabaseArgs<
  * }
  */
 export type PageHandle = {
-  resourceId: ResourceId
-  /** Add a database to this page */
-  addDatabase<
-    DS extends {
-      resourceId: ResourceId
-      name: string
-      properties: PropertySchemaDefinition[]
-    }[] = [],
-  >(args: ChildDatabaseArgs<DS>): DatabaseHandle<DS>
-  /** Add a page to this page */
-  addPage(args: ChildPageArgs): PageHandle
+	resourceId: ResourceId
+	/** Add a database to this page */
+	addDatabase: <
+		const DS extends {
+			resourceId: ResourceId
+			name: string
+			properties: PropertySchemaDefinition[]
+		}[] = [],
+		const Views extends ViewSchema[] = ViewSchema[],
+	>(
+		args: ChildDatabaseArgs<DS, Views>,
+	) => DatabaseHandle<DS>
+	/** Add a page to this page */
+	addPage(args: ChildPageArgs): PageHandle
 }
 
 export type DataSourceHandle<P extends PropertySchemaDefinition[]> = {
-  resourceId: ResourceId
-  /** Literal snapshot of the data source's properties at database creation */
-  schema: P
-  addPage(args: {
-    resourceId: ResourceId
-    /**
-     * Icon for the page. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
-     */
-    icon?: NotionAsCodeIcon
-    /**
-     * Properties for the database page, matching the schema defined in the data source.
-     * Must include values for required properties (e.g., the title property).
-     * @example
-     * properties: { Name: notion.text("Task"), Status: "Done" }
-     */
-    properties: PropertiesInputForSchema<P>
-    /**
-     * Optional page content in Notion flavored markdown format.
-     * When provided, the markdown will be parsed into blocks and added as children of the page.
-     *
-     * NOTE: The page title must be set via the title property in `properties`, NOT from content.
-     * Content markdown is only used to generate child blocks.
-     */
-    content?: string
-    /**
-     * Whether this page should be created as a data source template.
-     */
-    template?: boolean
-    /**
-     * Controls how often this template is duplicated. If a recurrence already
-     * exists, the provided schedule updates it. Otherwise, a new recurrence is
-     * created. An undefined recurrence leaves existing recurrence state unchanged.
-     * Requires `template: true`.
-     */
-    recurrence?: DatabaseRecurrenceSchedule
-    /**
-     * Optional cover image referencing a file resource ID from the file manifest.
-     * The file must be an image type (png, jpg, gif, svg, webp). URL cover
-     * references are also accepted.
-     */
-    cover?: PageCoverReference
-    /**
-     * Whether the page renders full width (no side margins).
-     */
-    fullWidth?: boolean
-  }): PageHandle
-  /**
-   * Adds a database automation owned by this data source.
-   * The workspace must be on the Plus plan or higher.
-   */
-  addAutomation(args: ChildDatabaseAutomationArgs): DatabaseAutomationHandle
+	resourceId: ResourceId
+	/** Literal snapshot of the data source's properties at database creation */
+	schema: P
+	/** Check trigger conditions against this data source's declared properties. */
+	propertyConditions(
+		conditions: PropertyConditionsForDataSource<P>,
+	): Record<ResourceId<"property">, PropertyTriggerCondition>
+	addPage(args: {
+		resourceId: ResourceId
+		/**
+		 * Icon for the page. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
+		 */
+		icon?: NotionAsCodeIcon
+		/**
+		 * Properties for the database page, matching the schema defined in the data source.
+		 * Must include values for required properties (e.g., the title property).
+		 * @example
+		 * properties: { Name: notion.text("Task"), Status: "Done" }
+		 */
+		properties: PropertiesInputForSchema<P>
+		/**
+		 * Optional page content in Notion flavored markdown format.
+		 * When provided, the markdown will be parsed into blocks and added as children of the page.
+		 *
+		 * NOTE: The page title must be set via the title property in `properties`, NOT from content.
+		 * Content markdown is only used to generate child blocks.
+		 */
+		content?: string
+		/**
+		 * Whether this page should be created as a data source template.
+		 */
+		template?: boolean
+		/**
+		 * Controls how often this template is duplicated. If a recurrence already
+		 * exists, the provided schedule updates it. Otherwise, a new recurrence is
+		 * created. An undefined recurrence leaves existing recurrence state unchanged.
+		 * Requires `template: true`.
+		 */
+		recurrence?: DatabaseRecurrenceSchedule
+		/**
+		 * Optional cover image referencing a file resource ID from the file manifest.
+		 * The file must be an image type (png, jpg, gif, svg, webp). URL cover
+		 * references are also accepted.
+		 */
+		cover?: PageCoverReference
+		/**
+		 * Whether the page renders full width (no side margins).
+		 */
+		fullWidth?: boolean
+	}): PageHandle
+	/**
+	 * Adds a database automation owned by this data source.
+	 * The workspace must be on the Plus plan or higher.
+	 */
+	addAutomation(args: ChildDatabaseAutomationArgs): DatabaseAutomationHandle
 }
 
 /**
  * Handle returned when creating a database.
  */
 export type DatabaseHandle<
-  DS extends {
-    resourceId: ResourceId
-    properties: PropertySchemaDefinition[]
-  }[],
+	DS extends {
+		resourceId: ResourceId
+		properties: PropertySchemaDefinition[]
+	}[],
 > = {
-  resourceId: ResourceId
-  dataSources: {
-    [DataSource in DS[number] as DataSource["resourceId"]]: DataSourceHandle<
-      DataSource["properties"]
-    >
-  }
-  /** Get a data source handle by ID with schema-aware typing. */
-  getDataSource: <DataSourceResourceId extends DS[number]["resourceId"]>(
-    id: DataSourceResourceId,
-  ) => DataSourceHandle<
-    Extract<DS[number], { resourceId: DataSourceResourceId }>["properties"]
-  >
-  /** Records a view that references a data source created in this script. */
-  addView: (view: ViewSchema) => void
+	resourceId: ResourceId
+	dataSources: {
+		[DataSource in DS[number] as DataSource["resourceId"]]: DataSourceHandle<
+			DataSource["properties"]
+		>
+	}
+	/** Get a data source handle by ID with schema-aware typing. */
+	getDataSource: <DataSourceResourceId extends DS[number]["resourceId"]>(
+		id: DataSourceResourceId,
+	) => DataSourceHandle<
+		Extract<DS[number], { resourceId: DataSourceResourceId }>["properties"]
+	>
+	/**
+	 * Adds a view, even when the database has no data sources or inline views.
+	 * New views follow declaration order; existing tabs keep their order.
+	 */
+	addView: <const View extends ViewSchema>(
+		view: View & NoInfer<ViewForDataSources<DS, View>>,
+	) => void
 }
 
 /**
@@ -2170,32 +3126,46 @@ export type DatabaseHandle<
  * })
  */
 export type TeamspaceHandle = {
-  resourceId: ResourceId
-  /** Add a database to this teamspace */
-  addDatabase<
-    DS extends {
-      resourceId: ResourceId
-      name: string
-      properties: PropertySchemaDefinition[]
-    }[] = [],
-  >(args: ChildDatabaseArgs<DS>): DatabaseHandle<DS>
-  /** Add a page to this teamspace */
-  addPage(args: ChildPageArgs): PageHandle
+	resourceId: ResourceId
+	/** Add a database to this teamspace */
+	addDatabase: <
+		const DS extends {
+			resourceId: ResourceId
+			name: string
+			properties: PropertySchemaDefinition[]
+		}[] = [],
+		const Views extends ViewSchema[] = ViewSchema[],
+	>(
+		args: ChildDatabaseArgs<DS, Views>,
+	) => DatabaseHandle<DS>
+	/** Add a page to this teamspace */
+	addPage(args: ChildPageArgs): PageHandle
 }
 
 export type SpaceHandle = {
-  resourceId: ResourceId
-  addTeamspace(args: Omit<TeamspaceIntent, "parent">): TeamspaceHandle
-  /** Add a private database to this workspace */
-  addDatabase<
-    DS extends {
-      resourceId: ResourceId
-      name: string
-      properties: PropertySchemaDefinition[]
-    }[] = [],
-  >(args: ChildDatabaseArgs<DS>): DatabaseHandle<DS>
-  /** Add a private page to this workspace */
-  addPage(args: ChildPageArgs): PageHandle
+	resourceId: ResourceId
+	addTeamspace(args: Omit<TeamspaceIntent, "parent">): TeamspaceHandle
+	/** Add a private database to this workspace */
+	addDatabase: <
+		const DS extends {
+			resourceId: ResourceId
+			name: string
+			properties: PropertySchemaDefinition[]
+		}[] = [],
+		const Views extends ViewSchema[] = ViewSchema[],
+	>(
+		args: ChildDatabaseArgs<DS, Views>,
+	) => DatabaseHandle<DS>
+	/** Add a private page to this workspace */
+	addPage(args: ChildPageArgs): PageHandle
+}
+
+/**
+ * Refers to an existing user without creating or inviting one.
+ */
+export type UserRefIntent = {
+	resourceId: ResourceId<"user-ref">
+	email: string
 }
 
 /**
@@ -2205,10 +3175,10 @@ export type SpaceHandle = {
  *
  */
 export type ViewIntent = {
-  /** The resourceId of the database to add the view to */
-  databaseResourceId: ResourceId
-  /** The view configuration */
-  view: ViewSchema
+	/** The resourceId of the database to add the view to */
+	databaseResourceId: ResourceId
+	/** The view configuration */
+	view: ViewSchema
 }
 
 /**
@@ -2218,15 +3188,15 @@ export type ViewIntent = {
  *
  */
 export type FileAttachmentIntent = {
-  /** Resource ID of the file from the file manifest */
-  resourceId: ResourceId
-  /** Resource ID of the parent page to attach the file to */
-  parentResourceId: ResourceId
-  /**
-   * Property name on the parent page to set the file as value.
-   * Only applicable when the parent is a database page with a file property.
-   */
-  propertyName?: string
+	/** Resource ID of the file from the file manifest */
+	resourceId: ResourceId
+	/** Resource ID of the parent page to attach the file to */
+	parentResourceId: ResourceId
+	/**
+	 * Property name on the parent page to set the file as value.
+	 * Only applicable when the parent is a database page with a file property.
+	 */
+	propertyName?: string
 }
 
 /**
@@ -2235,462 +3205,58 @@ export type FileAttachmentIntent = {
  *
  */
 export type NotionAsCodeIntent =
-  | ({ type: "space" } & SpaceIntent)
-  | ({ type: "teamspace" } & TeamspaceIntent)
-  | ({ type: "database" } & DatabaseIntent)
-  | ({ type: "database_automation" } & DatabaseAutomationIntent)
-  | ({ type: "page" } & PageIntent)
-  | ({ type: "view" } & ViewIntent)
-  | ({ type: "file_attachment" } & FileAttachmentIntent)
-  | ({ type: "custom_agent" } & CustomAgentIntent)
+	| ({ type: "space" } & SpaceIntent)
+	| ({ type: "teamspace" } & TeamspaceIntent)
+	| ({ type: "group" } & GroupIntent)
+	| ({ type: "database" } & DatabaseIntent)
+	| ({ type: "database_automation" } & DatabaseAutomationIntent)
+	| ({ type: "page" } & PageIntent)
+	| ({ type: "view" } & ViewIntent)
+	| ({ type: "file_attachment" } & FileAttachmentIntent)
+	| ({ type: "custom_agent" } & CustomAgentIntent)
+	| ({ type: "user_ref" } & UserRefIntent)
 
 // Property value helper functions
 
 export type DateTimeInput = {
-  start: string
-  end?: string
-  timeZone?: string
+	start: string
+	end?: string
+	timeZone?: string
 }
 
 export type VerificationInput =
-  | {
-      state: "verified"
-      // Set the verification expiration with notion.datetime(...); omit it for indefinite verification.
-      datetime?: TextValue
-    }
-  | { state: "unverified" }
+	| {
+			state: "verified"
+			// Set the verification expiration with notion.datetime(...); omit it for indefinite verification.
+			datetime?: TextValue
+	  }
+	| { state: "unverified" }
 
 export type VerificationPropertyValue = VerificationInput & {
-  type: "verification"
+	type: "verification"
 }
 
 /**
- * Property types supported by infra as code scripts.
+ * Property types supported by Notion as Code scripts.
  */
 export type PropertyType =
-  | "title"
-  | "text"
-  | "number"
-  | "select"
-  | "multi_select"
-  | "status"
-  | "date"
-  | "checkbox"
-  | "url"
-  | "email"
-  | "phone_number"
-  | "relation"
-  | "rollup"
-  | "created_time"
-  | "last_edited_time"
-  | "created_by"
-  | "last_edited_by"
-
-/**
- * An action that can be used by Notion buttons and database automations.
- * Each action type defines its own configuration.
- */
-export type AutomationAction = CreatePageAutomationAction
-
-/**
- * Creates a page in the referenced data source.
- */
-export type CreatePageAutomationAction = {
-  resourceId: ResourceId
-  type: "create_page"
-  dataSourceResourceId: ResourceId
-  /**
-   * Optional resource ID of the template page used to create the new page.
-   *
-   * When provided, this template overrides the target data source's default
-   * template. When omitted, the action uses the data source's default template,
-   * or creates the page without a template if no default exists.
-   *
-   * The referenced page must use `template: true` and belong to the target data
-   * source.
-   */
-  templatePageResourceId?: ResourceId
-}
-
-export type DatabaseRecurrenceSchedule = DatabaseTemplateRecurrenceSchedule
-
-/**
- * Grouped properties, either sectionless or in ordered named sections.
- * Remaining properties are appended to the list or the final section in schema
- * order, excluding the title and properties placed elsewhere in the layout.
- */
-export type PageLayoutPropertiesModule = {
-  type: "properties"
-} & (
-  | { properties?: Array<PageLayoutPropertyConfig>; sections?: never }
-  | { sections: Array<PageLayoutPropertySection>; properties?: never }
-)
-
-/**
- * An ordered named section in the grouped properties module.
- */
-export type PageLayoutPropertySection = {
-  name: string
-  properties: Array<PageLayoutPropertyConfig>
-}
-
-/**
- * A property in a grouped list or named section.
- */
-export type PageLayoutPropertyConfig = {
-  property: ResourceId
-  /** Defaults to show. This controls presentation, not access permissions. */
-  visibility?: "show" | "hide_if_empty" | "hide"
-}
-
-/**
- * A standalone property in an ordered layout area.
- */
-export type PageLayoutPropertyModule = {
-  type: "property"
-  property: ResourceId
-  /**
-   * Person, created-by, last-edited-by: compact or large.
-   * Number and formula: large or small. Non-numeric formulas render small.
-   * Files: landscape, portrait, or square. Other property types omit style.
-   * Omitted uses the native default for the property type.
-   * TODO: Link the property resource ID to its schema type so TypeScript can
-   * reject styles that do not match the referenced property type.
-   */
-  style?:
-    | PageLayoutPersonStyle
-    | PageLayoutNumberAndFormulaStyle
-    | PageLayoutFilesAndMediaStyle
-}
-
-/**
- * Styles for person, created-by, and last-edited-by properties.
- */
-export type PageLayoutPersonStyle = "compact" | "large"
-
-/**
- * Styles for number and formula properties.
- */
-export type PageLayoutNumberAndFormulaStyle = "large" | "small"
-
-/**
- * Styles for file and media properties.
- */
-export type PageLayoutFilesAndMediaStyle = "landscape" | "portrait" | "square"
-
-/**
- * A main-area group of ordered relation properties. At most one per layout.
- */
-export type PageLayoutRelationsGroupModule = {
-  type: "relations"
-  relations: Array<PageLayoutRelationConfig>
-}
-
-/**
- * A relation rendered as an expanded page section or a minimal button.
- */
-export type PageLayoutRelationConfig = {
-  property: ResourceId
-  display: "pageSection" | "minimal"
-}
-
-/**
- * Configurable modules before the editor and discussions.
- */
-export type PageLayoutMainModule =
-  | PageLayoutPropertiesModule
-  | PageLayoutPropertyModule
-  | PageLayoutRelationsGroupModule
-
-/**
- * Configurable modules in the sidebar.
- */
-export type PageLayoutSidebarModule =
-  | PageLayoutPropertiesModule
-  | PageLayoutPropertyModule
-
-/**
- * Value for the `date_is_within` operator, shown as "Is between" in the UI.
- *
- * Bounds are inclusive `YYYY-MM-DD` dates; supplying only one leaves the range
- * open at the other end.
- *
- */
-export type ExactRangeDatePropertyFilterValue = {
-  type: "exact_range"
-  value:
-    | { startDate: string; endDate?: string }
-    | { startDate?: string; endDate: string }
-}
-
-export type PropertyTriggerCondition = {
-  type: "property_edited"
-}
-
-/**
- * Runs an automation when a page is added.
- */
-export type PageAddedAutomationEvent = {
-  type: "page_added"
-}
-
-/**
- * Runs an automation when a property is updated.
- */
-export type PropertyUpdatedAutomationEvent = {
-  type: "property_updated"
-  /**
-   * Property edit conditions keyed by each property's resource ID.
-   *
-   * For database automations, omit this field to run on any property edit.
-   * For custom agents, omit this field and set `triggerWhenPageContentEdited: true`
-   * to watch only page content edits.
-   * TODO: Add support for any-property-edit for custom agents.
-   *
-   * An empty object is invalid.
-   *
-   * @example Trigger when the name property is edited:
-   * propertyConditions: {
-   *     "support-request-name": {
-   *         type: "property_edited",
-   *     },
-   * }
-   */
-  propertyConditions?: Record<ResourceId, PropertyTriggerCondition>
-}
-
-/**
- * Runs when selected properties or page content are edited in the selected
- * data source.
- *
- * The custom agent automatically receives read-only access to the database
- * that contains the selected data source. If more permissive access is already
- * granted, that access is used.
- *
- * Omit `propertyConditions` and set `triggerWhenPageContentEdited` to `true`
- * to run the agent only when page content is edited.
- */
-export type CustomAgentPropertyUpdatedTrigger = CustomAgentTriggerBase &
-  PropertyUpdatedAutomationEvent & {
-    dataSourceResourceId: ResourceId
-    /**
-     * Whether page content edits also run the agent. Set this with
-     * `propertyConditions` to watch both property and page content edits.
-     * Defaults to false.
-     */
-    triggerWhenPageContentEdited?: boolean
-    /**
-     * Whether to wait for follow-up edits before the agent runs. Defaults to
-     * true.
-     */
-    waitForEditsToFinish?: boolean
-  }
-
-/**
- * Runs when a page in the selected data source is moved to Trash.
- *
- * The custom agent automatically receives read-only access to the database that
- * contains the selected data source. If more permissive access is already
- * granted, that access is used.
- */
-export type CustomAgentPageRemovedTrigger = CustomAgentTriggerBase & {
-  type: "page_removed"
-  dataSourceResourceId: ResourceId
-}
-
-/**
- * Runs when someone adds a comment to a page in the selected data source.
- *
- * The custom agent automatically receives read-only access to the database that
- * contains the selected data source. If more permissive access is already
- * granted, that access is used.
- */
-export type CustomAgentCommentAddedTrigger = CustomAgentTriggerBase & {
-  type: "comment_added"
-  dataSourceResourceId: ResourceId
-}
-
-/**
- * Runs when a meeting note in the selected data source finishes summarizing.
- *
- * The custom agent automatically receives read-only access to the database that
- * contains the selected data source. If more permissive access is already
- * granted, that access is used.
- */
-export type CustomAgentMeetingNoteSummarizedTrigger = CustomAgentTriggerBase & {
-  type: "meeting_note_summarized"
-  dataSourceResourceId: ResourceId
-}
-
-/**
- * Defines access levels for resources that a custom agent can use.
- *
- * These values map to Notion module permissions: full access, content editing,
- * commenting, and read-only.
- */
-export type CustomAgentAccessLevel = "view" | "comment" | "edit" | "fullAccess"
-
-/**
- * Grants a custom agent access to a page or database resource.
- */
-export type CustomAgentAccess = {
-  resourceId: ResourceId
-  level: CustomAgentAccessLevel
-}
-
-/**
- * URL trust settings for a custom agent.
- *
- * Set `{ type: "all" }` to trust every HTTP and HTTPS URL. URL trust is
- * independent from `webAccess`: an agent can trust URLs without being granted
- * web search access.
- *
- * Set `{ type: "list", urls: [...] }` to trust up to 20 listed URL globs. An
- * empty list disables URL trust.
- */
-export type CustomAgentTrustedUrls =
-  | {
-      type: "all"
-    }
-  | {
-      type: "list"
-      urls: Array<string>
-    }
-
-/**
- * Defines an event that runs a database automation.
- */
-export type DatabaseAutomationEventTrigger =
-  | PageAddedAutomationEvent
-  | PropertyUpdatedAutomationEvent
-
-/**
- * Runs a database automation on a recurring schedule.
- *
- * Database automations support daily through yearly schedules. Unlike custom
- * agent triggers, they do not support hourly schedules.
- */
-export type DatabaseAutomationRecurrenceTrigger = DatabaseRecurrenceSchedule & {
-  type: "recurrence"
-}
-
-export type DatabaseAutomationTriggerConfiguration =
-  | {
-      /**
-       * How the configured trigger conditions are combined. `all` requires every
-       * condition to occur. `any` requires at least one. Defaults to `all`. `any`
-       * cannot combine page-added with an any-property-updated trigger.
-       */
-      triggerOperator?: "all" | "any"
-      triggers: Array<DatabaseAutomationEventTrigger>
-    }
-  | {
-      /**
-       * A recurrence is the automation's only trigger.
-       * Trigger operators apply only to event triggers.
-       */
-      triggers: [DatabaseAutomationRecurrenceTrigger]
-      triggerOperator?: never
-    }
-
-/**
- * A database automation that runs ordered actions when its triggers fire.
- * The workspace must be on the Plus plan or higher.
- */
-export type DatabaseAutomationIntentBase = {
-  resourceId: ResourceId
-  name?: string
-  /** Whether the automation is active. Defaults to true. */
-  enabled?: boolean
-  dataSourceResourceId: ResourceId
-  actions: Array<AutomationAction>
-}
-
-export type DatabaseAutomationIntent = DatabaseAutomationIntentBase &
-  DatabaseAutomationTriggerConfiguration
-
-export type ChildDatabaseAutomationArgs = Omit<
-  DatabaseAutomationIntentBase,
-  "dataSourceResourceId"
-> &
-  DatabaseAutomationTriggerConfiguration
-
-export type DatabaseAutomationHandle = {
-  resourceId: ResourceId
-}
-
-export declare const notion: {
-  /**
-   * Creates a new page under a page, database, or teamspace.
-   * Pages are the basic content units in Notion that can contain rich content.
-   */
-  page: (args: PageIntent) => PageHandle
-
-  /**
-   * Creates a database and returns a typed DatabaseHandle for data source access
-   * and views.
-   *
-   * Omit `dataSources` for a linked (i.e. views-only) database. Declare at
-   * least one non-ephemeral view in `views`; those views may reference data
-   * sources created elsewhere in the script.
-   */
-  database: <
-    DS extends Array<{
-      resourceId: ResourceId
-      name: string
-      properties: Array<PropertySchemaDefinition>
-    }> = [],
-  >(
-    args: Omit<DatabaseIntent, "dataSources"> & { dataSources?: DS },
-  ) => DatabaseHandle<DS>
-
-  /**
-   * Creates a new teamspace and returns a TeamspaceHandle for adding databases.
-   */
-  teamspace: (args: TeamspaceIntent) => TeamspaceHandle
-
-  /**
-   * Modifies or references the existing Notion workspace and returns a SpaceHandle
-   * for adding teamspaces.
-   */
-  space: (args: SpaceIntent) => SpaceHandle
-
-  /**
-   * Creates a new custom agent (an AI agent scoped to the workspace) and
-   * returns a CustomAgentHandle.
-   */
-  customAgent: (args: CustomAgentIntent) => CustomAgentHandle
-
-  /**
-   * Creates an all-day date-property value.
-   *
-   * @example
-   * notion.date("2024-12-31")
-   * notion.date("2024-12-01", "2024-12-31")
-   */
-  date: (startDate: string, endDate?: string) => TextValue
-  /**
-   * Creates a timed date-property value. Both timestamps must be full ISO 8601
-   * values including an offset. `timeZone` defaults to UTC; a supplied IANA zone
-   * controls display while ISO offsets are ignored.
-   *
-   * @example
-   * notion.datetime({ start: "2024-12-31T09:00:00.000-05:00", timeZone: "America/New_York" })
-   */
-  datetime: (value: DateTimeInput) => TextValue
-  verification: (value: VerificationInput) => VerificationPropertyValue
-  text: (value: string) => TextValue
-  number: (value: number) => TextValue
-  select: (value: string) => string
-  status: (value: string) => string
-  multiSelect: (values: Array<string>) => string
-  checkbox: (value: boolean) => TextValue
-  url: (value: string) => TextValue
-  email: (value: string) => TextValue
-  phone: (value: string) => TextValue
-  relation: (items: Array<ResourceId>) => Array<ResourceId>
-  file: (resourceId: ResourceId) => FileReference
-}
+	| "title"
+	| "text"
+	| "number"
+	| "select"
+	| "multi_select"
+	| "status"
+	| "date"
+	| "checkbox"
+	| "url"
+	| "email"
+	| "phone_number"
+	| "relation"
+	| "rollup"
+	| "created_time"
+	| "last_edited_time"
+	| "created_by"
+	| "last_edited_by"
 
 /**
  * Specification for Notion Markdown page content and custom-agent instructions.
@@ -2705,12 +3271,14 @@ Rules:
 - Escape literal tags in text as \\<tag> or &lt;tag&gt;; never inside code or mention labels, which are already literal.
 - Always fence code blocks; never indent them. One-copyable-block rule: make the opening and closing fence longer than the longest backtick run in the content. Triple-backtick content requires four-backtick outer fences; never use triple backticks both outside and inside.
 - Hard line break = trailing \\ replacing the space before it. Empty paragraph = <p />.
+- Blocks (tables, lists, headings, etc.) start on new lines after blank lines, never inline.
 
 Inline tags:
 - <b>, <i>, <s>, <u> (the only underline); required when styled text has leading/trailing spaces.
 - <span color="..." discussion-urls="url,url">text</span>; nest to combine: <span color="orange"><u>word</u></span>.
-- Use <mention url="{{URL}}">Label</mention> or <mention url="{{URL}}" /> for mentioning Notion entities user://..., pageOrCollectionViewBlock://... or an HTTPS URL, collection://..., agent://.... Database mentions use type="database" to distinguish them from page mentions. Regular links use [text](url).
+- Use <mention url="{{URL}}">Label</mention> or <mention url="{{URL}}" /> for mentioning Notion entities user://..., pageOrCollectionViewBlock://... or an HTTPS URL, collection://..., agent://..., group://.... Database mentions use type="database" to distinguish them from page mentions. Regular links use [text](url).
 - <date start="YYYY-MM-DD" end="YYYY-MM-DD" start-time="HH:mm" end-time="HH:mm" time-zone="IANA_TZ" />
+- <link-preview url="..." source="..." /> is a read-only marker. Preserve it when editing existing content; never add one to create a link preview.
 
 Block tags: always use the tag form when a block needs attributes, children, or edge whitespace — <quote> not >, <li> not -. Most accept color="gray|brown|orange|yellow|green|blue|purple|pink|red" (text) or _bg forms like "blue_bg" (background). Color a whole block or cell with its color attribute; use <span color> only for words inside text.
 
@@ -2728,17 +3296,21 @@ Callout body child
 
 The title/label is body text right after the opening tag, never an attribute. Children follow a blank line — plain Markdown, no <p> wrappers or > prefixes. Blank lines touching the opening or closing tags become stray whitespace; never pad. <p /> = empty title.
 
+Plain <h1>-<h4> have no children: nested blocks become siblings. For children, use <toggle heading="h1|h2|h3|h4">.
+
 Other blocks:
 - <todo checked="true|false"> when a todo needs color; else - [ ] / - [x].
 - <equation color="...">x + y = z</equation>
 - <table-of-contents color="..." />
-- Media (body = optional caption): ![caption](url), or <image source="..." color="...">caption</image> for attributes; other embeds use their type's tag: <pdf source="...">caption</pdf>, likewise <file>, <audio>, <video>, <bookmark>, <embed>. Each image must be its own block: never inline it with text (paragraph, list-item, etc.) or another image, and separate consecutive images with a blank line. Use <external_object_instance integration="github|figma|google_drive">Embed name</external_object_instance> to create a rich integration embed placeholder.
+- Media: ![caption](url) or <image source="..." color="...">caption</image>. Put images in separate blocks with blank lines between them. Use <pdf source="...">caption</pdf> or its equivalent for <file>, <audio>, <video>, <bookmark>, <embed>. <external_object_instance integration="github|figma|google_drive">Name</external_object_instance> creates an integration embed.
+- <file source="..." url="...">Caption</file> is a file page. If nested, load and update the file page at its own url. Change only source to the exact upload reference (<file source="UPLOAD_REFERENCE" />). Preserve the caption and any existing url.
 - "HTML", "HTML block", "HTML artifact", and "HTML embed" all mean an HTML attachment rendered with <embed>. Never create one as a code block or file block.
 - <page url="..." color="...">Title</page>; represents a subpage on the current page. Remove tag deletes the subpage. Omit url only when creating a new subpage.
 - <folder url="...">Title</folder>; represents an existing folder. Use loadFolder (or fetch in MCP) to read its immediate children, then follow nested folder URLs to continue traversing. Preserve the tag unless intentionally moving or deleting the folder; folders cannot be created from Markdown.
 - <database url="..." data-source-url="..." inline="true|false" icon="emoji" wiki="true|false" color="...">Title</database>; same url/title rules. Wiki databases set wiki="true"; their pages use parent type "page" with the wiki page URL, not "dataSource".
-- <synced-block url="...">...</synced-block> (omit url for new); <synced-block-reference url="..." notice="...">...</synced-block-reference>.
-- <meeting-notes attendees="user://id,..." view-url="...">Title<notes>Notes</notes><summary>Summary</summary></meeting-notes>; put note content inside <notes>; omit view-url and <summary> for new.
+- <synced-block url="...">...</synced-block> is an original synced block; omit url for new. <synced-block-reference url="..." notice="...">...</synced-block-reference> shows an original from elsewhere. Copy its url from an existing <synced-block> or <synced-block-reference>; a page url is never valid, so a whole page cannot be synced. If no such url is available, don't add a reference (even an empty one) or a note; tell the user why in your reply. To add a reference, leave it empty. Content inside a new reference replaces the original's content everywhere it appears. Only edit the children of a reference that's already on the page, and only to change the original.
+- <meeting-notes attendees="user://id,..." view-url="..." legacy="true">Title<meeting-notes-section-notes>Notes</meeting-notes-section-notes><meeting-notes-section-summary>Summary</meeting-notes-section-summary></meeting-notes>; for an existing meeting note, edit the text inside <meeting-notes-section-summary> or <meeting-notes-section-notes> as requested, preserving the wrappers and other sections. For new meeting notes, omit view-url, legacy, and the summary section. legacy="true" marks an older meeting notes block that isn't a page; keep it as is. An existing <meeting-notes> may also have an optional read-only <meeting-notes-section-transcript> child: a "Transcript omitted" body means the transcript was not loaded, so follow its instructions to load it; never edit its contents, and never add it to new meeting notes.
+- <custom-block definition-id="UUID" url="..." />; places an instance of a custom block definition deployed in this workspace. Use a self-closing tag on its own line; the instance inherits the definition's bindings. Omit url for a new instance; readback adds its instance URL. Preserve that URL when editing, reordering, or moving an existing instance.
 - Columns: <columns><column ratio="50">...</column><column ratio="50">...</column></columns>. ratio is an optional percentage of the column-list width.
 
 Tables:
@@ -2751,5 +3323,7 @@ for readability. Use url="resourceId" on <page> and <database> for an existing
 child, and data-source-url="resourceId" for a linked data source or view.
 Use <mention url="pageResourceId">Label</mention> for a page,
 <mention url="databaseResourceId" type="database">Label</mention> for a database,
-and <mention url="dataSourceResourceId" type="data-source">Label</mention>
-for a data source. The script resolves resource IDs when applying the content.`
+<mention url="dataSourceResourceId" type="data-source">Label</mention> for a data source,
+and <mention url="userResourceId" type="user">Name</mention> for a user ref.
+Create the user ref with notion.userRef({ resourceId: "userResourceId", email: "alice@example.com" }).
+The script resolves resource IDs when applying the content.`

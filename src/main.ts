@@ -19,7 +19,7 @@
 
 import { welcomeContent } from "./content";
 import sampleRows from "./data/sample-projects.json" with { type: "json" };
-import { notion } from "./lib/notion";
+import * as notion from "./lib/notion";
 
 const spaceParent = {
 	type: "resourceId",
