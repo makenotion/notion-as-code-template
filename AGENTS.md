@@ -16,7 +16,7 @@ reject requests in some environments.
 
 ## Authoring rules
 
-- `import { notion } from "./lib/notion"` (adjust the relative path from
+- `import * as notion from "./lib/notion"` (adjust the relative path from
   nested directories) is the API. Scripts are declarative toward Notion:
   calls like `notion.teamspace(...)` record intents; nothing touches Notion
   until `apply`.
