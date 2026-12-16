@@ -40,9 +40,9 @@ Change values in `intents` only: names, `properties`, views, and page `content` 
 
 - Keep every `resourceId`. Changing one creates a new item instead of updating the old one.
 - A new item needs a new `resourceId` that's unique in the file. Its `parent` uses the `resourceId` of the page it goes in: `{ "type": "resourceId", "resourceId": "<parent's resourceId>" }`. A new database row uses the `resourceId` of the database's data source, such as `tasks-ds`.
-- A new subpage also needs a tag in its parent's `content`: `<page url="{{<new resourceId>}}">Title</page>`. In TypeScript, the same tag goes in the parent's `content` string.
+- A new subpage also needs a tag in its parent's `content`: `<page url="{{<new resourceId>}}">Title</page>`. In TypeScript, the same tag goes in the parent's `content` string. Add it only if the parent already has `content`. A this-workspace export leaves `content` out when it can't export the whole body, such as a page with an uploaded file, so that apply keeps the body as it is. Adding `content` there replaces the body with the tag. Have the person create that subpage in Notion instead.
 - Changing a page's `content` replaces that page's body, which can remove blocks and subpages someone added in Notion. Warn the person before you change it.
-- To leave a page or database out of this apply, remove its intent and every intent under it. Apply doesn't delete it from Notion. Inside a database, it's different: removing a view, tab, or form question from the file can remove it in Notion.
+- To leave a page or database out of this apply, remove its intent and every intent under it, and remove its parent's whole `content` field. Without `content`, apply keeps the parent's body as it is, so the page stays. If the parent's `content` stays but loses the page's tag, apply moves the page to Trash. Inside a database, removing a view, tab, or form question from the file can remove it in Notion.
 - Don't touch `existingResources`.
 
 ## 4b. Make a TypeScript project
@@ -123,7 +123,7 @@ Apply writes to a real workspace. Show the person the command and the resolved w
 
 - Re-apply after each edit, with the same `--name`. If you apply `dist/intents.json`, build again first.
 - Apply sets each item to what the file says. Changes someone made in Notion to those items since the export are replaced. To keep them, export again and start from the new file.
-- Removing a page or database from the file doesn't delete it from Notion. Removing a view, tab, or form question from a database can.
+- Removing a page or database from the file doesn't delete it from Notion, as long as its parent's body doesn't change. Removing its tag from the parent's `content` moves it to Trash. Removing a view, tab, or form question from a database can remove it.
 
 ## Skipped items
 
