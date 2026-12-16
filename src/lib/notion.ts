@@ -10,6 +10,8 @@ import type {
 	DataSourceSchema,
 	DatabaseHandle,
 	DatabaseIntent,
+	DateCellOptions,
+	DateReminder,
 	DateTimeInput,
 	FileReference,
 	GroupHandle,
@@ -112,7 +114,7 @@ export function teamspace(args: TeamspaceIntent): TeamspaceHandle {
 }
 
 /**
- * Declares a workspace group without changing its members.
+ * Declares a workspace group.
  * CLI sessions save bindings only after a successful run. After a partial failure,
  * add already-created workspace/group bindings to the session state before retrying.
  */
@@ -132,8 +134,16 @@ export function database<
 	}> = [],
 	const Views extends ViewSchema[] = ViewSchema[],
 >(
-	args: ChildDatabaseArgs<DS, Views> & Pick<DatabaseIntent, "parent">,
-	options?: ResourceOptions,
+	...input:
+		| [
+				args: ChildDatabaseArgs<DS, Views> &
+					Pick<DatabaseIntent, "parent"> & { permissions?: never },
+				options?: ResourceOptions,
+		  ]
+		| [
+				args: ChildDatabaseArgs<DS, Views> & Pick<DatabaseIntent, "parent">,
+				options?: { selectable?: false },
+		  ]
 ): DatabaseHandle<DS>
 export function database(
 	args: RuntimeDatabaseIntent,
@@ -252,8 +262,9 @@ export function file(resourceId: ResourceId): FileReference {
 	return { type: "file", resourceId }
 }
 
-export function text(value: string): TextValue {
-	return [[value]]
+/** Returns inline Notion Markdown for a title or text property. */
+export function text(value: string): string {
+	return value
 }
 
 export function number(value: number): TextValue {
@@ -285,20 +296,58 @@ export function multiSelect(values: Array<string>): string {
 	return values.join(",")
 }
 
-/** Creates an all-day date property value. */
-export function date(startDate: string, endDate?: string): TextValue {
+const dateCellReminderNames = {
+	on_day: true,
+	"1_day_before": true,
+	"2_days_before": true,
+	"1_week_before": true,
+} satisfies Record<DateReminder, true>
+
+/** Creates a Date cell or range. Omit the reminder to keep it; pass null to turn it off. */
+export function date(
+	startDate: string,
+	...args:
+		| [endDateOrOptions?: string | DateCellOptions]
+		| [endDate: string, options?: DateCellOptions]
+): TextValue {
+	const [endOrOptions, rangeOptions] = args
 	const start_date = parseISODate(startDate)
-	const end_date = endDate === undefined ? undefined : parseISODate(endDate)
+	const end_date =
+		typeof endOrOptions === "string" ? parseISODate(endOrOptions) : undefined
 	if (end_date !== undefined && end_date < start_date) {
 		throw new Error("Date range end must be on or after start.")
 	}
+	const options = typeof endOrOptions === "string" ? rangeOptions : endOrOptions
+	if (
+		args.length > 2 ||
+		(end_date === undefined && rangeOptions !== undefined) ||
+		(options !== undefined &&
+			(typeof options !== "object" ||
+				options === null ||
+				Array.isArray(options) ||
+				Object.keys(options).some(key => key !== "reminder")))
+	) {
+		throw new Error("Date options must be an object with an optional reminder.")
+	}
+	const reminder = options?.reminder
+	if (
+		reminder !== undefined &&
+		reminder !== null &&
+		(typeof reminder !== "string" ||
+			!Object.hasOwn(dateCellReminderNames, reminder))
+	) {
+		throw new Error(
+			`Invalid Date reminder: ${JSON.stringify(reminder)}. Use ${Object.keys(dateCellReminderNames).join(", ")} or null.`,
+		)
+	}
+	const optionsField = reminder === undefined ? {} : { reminder }
 	const dateData = end_date
-		? { type: "daterange", start_date, end_date }
-		: { type: "date", start_date }
+		? { type: "daterange", start_date, end_date, ...optionsField }
+		: { type: "date", start_date, ...optionsField }
 	return [["‣", [["d", dateData]]]]
 }
 
-/** Creates a date and time property value. */
+/** Creates a timed Date cell from local times in the given zone, or UTC by default. */
 export function datetime(value: DateTimeInput): TextValue {
 	const timeZone = value.timeZone ?? "UTC"
 	if (!isTimeZoneValid(timeZone)) {
@@ -351,7 +400,9 @@ export function relation(items: Array<ResourceId>): Array<ResourceId> {
 }
 
 function parseISODate(dateString: string): string {
-	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString)
+	const match =
+		typeof dateString === "string" &&
+		/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString)
 	if (!match) {
 		throw new Error(
 			`Invalid ISO 8601 date: ${dateString}. Expected format like 2024-01-15`,
@@ -370,17 +421,16 @@ function parseISODateTime(isoString: string): {
 	date: string
 	time: string
 } {
-	const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(isoString)
+	const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(isoString)
 	if (!match) {
 		throw new Error(
-			`Invalid ISO 8601 datetime: ${isoString}. Expected format like 2024-01-15T10:30 or 2024-01-15T10:30:00Z`,
+			`Invalid datetime: ${isoString}. Use YYYY-MM-DDTHH:mm and pass the time zone separately in timeZone.`,
 		)
 	}
 	if (
 		!isValidCalendarDate(match) ||
 		Number(match[4]) > 23 ||
-		Number(match[5]) > 59 ||
-		Number.isNaN(new Date(isoString).getTime())
+		Number(match[5]) > 59
 	) {
 		throw new Error(`Invalid datetime: ${isoString}`)
 	}

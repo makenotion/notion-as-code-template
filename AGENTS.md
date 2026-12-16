@@ -35,8 +35,14 @@ reject requests in some environments.
 - Page `content` and custom-agent `instructions` use Notion Markdown. The full
   reference is `NotionAsCodeMarkdownSpec` in `src/lib/types.d.ts`.
 - Resource mentions use resource IDs in the `url` attribute. Mention types are
-  `page`, `database`, `data-source`, and `agent`; use the corresponding resource
-  handle's `resourceId`. External URLs use ordinary Markdown links.
+  `page`, `database`, `data-source`, `agent`, and `user`. For a user mention,
+  use the resource ID returned by `notion.userRef(...)`. For other mentions,
+  use the handle's `resourceId`. External URLs use ordinary Markdown links.
+- Titles and text properties use inline Notion Markdown. `notion.text(...)`
+  returns the input string as-is. Escape Markdown marks that should stay literal.
+- For Date cells, omit `reminder` in `notion.date(...)` to keep it, or pass
+  `{ reminder: null }` to turn it off. For timed cells, pass local times and
+  an IANA time zone to `notion.datetime(...)`; the default zone is UTC.
 
 ## Commands
 
