@@ -13,6 +13,9 @@ reject requests in some environments.
   Notion-as-Code runtime and types — never edit it.
 - `npm run build` writes `dist/intents.json`, which is exactly what
   `ntn notion-as-code apply` submits.
+- `.agents/skills/notion-as-code-apply/` is the skill for editing and applying
+  an export from Settings → Notion as Code, including turning it into
+  `src/main.ts`. Follow its `SKILL.md` when someone brings an export file.
 
 ## Authoring rules
 
