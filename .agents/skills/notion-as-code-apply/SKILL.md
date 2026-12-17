@@ -25,7 +25,7 @@ Summarize the file for the person: how many pages, databases, and views it has, 
 ## 2. Check the CLI
 
 1. Applying an export needs the latest `ntn`. Run `ntn update` first.
-2. From the folder with the export, run `ntn doctor` and read **Resolved workspace**. For a this-workspace export, it must be the workspace the export came from. For another-workspace, it's the workspace to copy into. To switch, run `ntn login` and choose the workspace, then check again.
+2. From the folder with the export, run `ntn whoami` and read **Workspace**. Run it from that folder, because a `workers.json` there can select a different workspace. For a this-workspace export, it must be the workspace the export came from. For another-workspace, it's the workspace to copy into. To switch, run `ntn login` and choose the workspace, then check again.
 
 ## 3. Choose how to edit
 
@@ -117,7 +117,7 @@ If the build had to skip the type check (step 4b.3), use `<folder>/dist/intents.
 
 Don't pass `--existing-resources` with an exported JSON file: it already has them, and the CLI refuses both.
 
-Apply writes to a real workspace. Show the person the command and the resolved workspace from `ntn doctor`, and run it only once they agree.
+Apply writes to a real workspace. Show the person the command and the workspace from `ntn whoami`, and run it only once they agree.
 
 ## 7. After applying
 
