@@ -129,4 +129,4 @@ Apply writes to a real workspace. Show the person the command and the resolved w
 
 Some things can't be exported yet, such as files uploaded to pages. In Settings, an info icon after a row's title lists what the export left out of that row. The person sets those up by hand in Notion after applying. Don't try to recreate them in the file.
 
-For more, see [Export from a workspace and apply it](https://developers.notion.com/notion-as-code/guides/exports).
+For more, see [Start from an existing workspace](https://developers.notion.com/notion-as-code/guides/exports).
