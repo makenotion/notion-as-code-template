@@ -1,5 +1,5 @@
-// Copied from notion-next src/cli/notionAsCode/notionAsCodeTypes.generated.ts.
-// Do not edit by hand.
+// Based on notion-next src/cli/notionAsCode/notionAsCodeTypes.generated.ts.
+// Keep app-only types out when syncing the public SDK.
 
 // Type definitions for Notion as Code scripts (external SDK)
 // This file is self-contained with no external imports.
@@ -94,9 +94,7 @@ export type NotionIcon = {
 }
 
 /**
- * Icon for a Notion as Code resource. Use an emoji or a Notion icon in
- * scripts. The CLI and public API don't upload local files on apply, so
- * the `FileReference` variant isn't available in those workflows.
+ * Icon for a Notion as Code resource. Use an emoji or a Notion icon.
  *
  * @example Emoji icon
  * icon: { type: "emoji", emoji: "📊" }
@@ -107,7 +105,7 @@ export type NotionIcon = {
  * @example Notion custom icon by description (semantic search)
  * icon: { type: "notion_icon", description: "project management" }
  */
-export type NotionAsCodeIcon = EmojiIcon | NotionIcon | FileReference
+export type NotionAsCodeIcon = EmojiIcon | NotionIcon
 
 /**
  * Refers to a parent by its script resource ID, not its raw Notion record ID.
@@ -156,9 +154,7 @@ export type AutomationPropertyValue = string | number | SimpleTextValue
  * Updates one property on the page that triggered a database automation.
  * Supports event triggers only. Other properties keep their values.
  * Supports fixed plain text, title, number, checkbox, select, status, and date values.
- * A date can also be the trigger date or time, stored as the app stores it:
- * a mention of the "today" or "now" context value, e.g.
- * `[["‣", [["fv", { id: '{"global":"today","source":"global"}' }]]]]`.
+ * An exported action can also keep the trigger date or time.
  * Other rich text annotations, date reminders, and dynamic values are not supported.
  */
 export type UpdatePagesAutomationAction = {
@@ -318,7 +314,6 @@ export type YearlyRecurrenceSchedule = RecurrenceScheduleBase & {
  *   start: "2026-08-17T09:00:00",
  *   timeZone: "America/Los_Angeles",
  * }
- *
  */
 export type DatabaseTemplateRecurrenceSchedule =
 	| DailyRecurrenceSchedule
@@ -393,11 +388,6 @@ export type PageIntent = {
 	 * properties: { Name: notion.text("Task Name"), Status: "In Progress", Owner: [alice] }
 	 */
 	properties?: Record<string, PropertyValue | undefined>
-	/**
-	 * App custom block key for a childless custom page. Uses definition default
-	 * bindings. Under development. Don't use for production workflows.
-	 */
-	customBlockKey?: string
 	/**
 	 * Icon for the page. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
 	 */
@@ -1178,7 +1168,7 @@ export type AutoIncrementIdPropertySchemaDefinition =
 
 /**
  * File property - stores file attachments and media.
- * Use external links to set file property values in CLI and public API workflows.
+ * Use external links to set file property values.
  *
  * @example
  * { resourceId: "attachments-prop", name: "Attachments", type: "file" }
@@ -1462,36 +1452,16 @@ export type SimpleTextValue = Array<SimpleTextToken>
 export type TextValue = SimpleTextValue
 
 /**
- * Reference to an uploaded file in the shared script types. The CLI and
- * public API don't support local uploads on apply.
+ * File property values are stored as links in the order you list them.
  */
-export type FileReference = {
-	type: "file"
-	resourceId: ResourceId
-}
+export type FilePropertyValue = { type: "link"; name: string; url: string }[]
 
 /**
- * File property values are ordered. For CLI and public API workflows, use
- * external links. Notion stores them as links and doesn't upload their files.
+ * A URL for a page cover image.
  */
-export type FilePropertyValue = (
-	| FileReference
-	| { type: "link"; name: string; url: string }
-)[]
-
-/**
- * A reference to a page cover image.
- *
- * Use a URL for covers in CLI and public API workflows. The shared type also
- * includes a file reference for workflows that support uploaded images.
- */
-export type PageCoverReference = (
-	| FileReference
-	| {
-			type: "url"
-			url: string
-	  }
-) & {
+export type PageCoverReference = {
+	type: "url"
+	url: string
 	/**
 	 * Vertical position of the cover image as a percentage from the top, in
 	 * [0, 1]. Defaults to 0.5 (center).
@@ -1511,7 +1481,7 @@ export type PersonPropertyValue = Array<ResourceId<"user-ref" | "group">>
  * - `Array<string>` (relation or person resource IDs)
  * - string (single relation resource ID)
  * - number (raw values for title, text, and number properties)
- * - `FilePropertyValue` (external links in CLI and public API workflows)
+ * - `FilePropertyValue` (external links)
  * - undefined
  */
 export type PropertyValue =
@@ -1591,7 +1561,6 @@ export type ViewType =
 	| "feed"
 	| "timeline"
 	| "chart"
-	| "custom"
 	| "dashboard"
 	| "map"
 	| "form"
@@ -1646,7 +1615,6 @@ export type FormQuestion = FormQuestionLabel & {
  * `property` must be the `resourceId` of a property in the view's data
  * source, matching the same convention used by board `groupBy.property`,
  * `calendarBy`, and `timelineBy`.
- *
  */
 export type PropertyFormat = {
 	/** ResourceId of the property in the view's data source. */
@@ -1663,7 +1631,6 @@ export type PropertyFormat = {
  * `property` must be the `resourceId` of a property in the view's data
  * source, matching the same convention used by `PropertyFormat.property`
  * and board `groupBy.property`.
- *
  */
 export type GroupFormat = {
 	/** ResourceId of the property in the view's data source. */
@@ -1734,7 +1701,6 @@ export type FormulaGroupByFormat = GroupByFormatBase & {
  * `property` must be the `resourceId` of a property in the view's data
  * source, matching the same convention used by `PropertyFormat.property`,
  * `CalendarViewSchema.calendarBy`, and `TimelineViewSchema.timelineBy`.
- *
  */
 export type GroupByFormat =
 	| SelectGroupByFormat
@@ -1902,7 +1868,6 @@ export type RelativeToTodayDatePropertyFilterValue = {
  *
  * Bounds are inclusive `YYYY-MM-DD` dates; supplying only one leaves the range
  * open at the other end.
- *
  */
 export type ExactRangeDatePropertyFilterValue = {
 	type: "exact_range"
@@ -1920,7 +1885,6 @@ export type ExactRangeDatePropertyFilterValue = {
  *   `day`, `week`, `month`, or `year`. `count` defaults to `1` when omitted
  *   and is unnecessary for `direction: "this"`.
  * - `exact_range` matches a fixed calendar range, optionally open at one end.
- *
  */
 export type DatePropertyFilterValue =
 	| ExactDatePropertyFilterValue
@@ -1994,7 +1958,6 @@ export type DatePropertyFilterValue =
  *   operator: "date_is_within",
  *   value: { type: "exact_range", value: { startDate: "2026-01-01" } }
  * }
- *
  */
 export type DatePropertyFilter<
 	Target extends { type: "property" } = BasePropertyFilter,
@@ -2164,7 +2127,6 @@ export type BaseViewSchema = {
 
 /**
  * A form view attached to a data source.
- *
  */
 export type FormViewSchema = Omit<BaseViewSchema, "type" | "icon"> & {
 	type: "form"
@@ -2200,7 +2162,6 @@ export type CalculationOperators = {
 
 /**
  * A Table or Timeline footer. Button and Verification have no footers.
- *
  */
 export type Calculation = {
 	/** Set to false for an exact count. Omit to keep the saved count limit. */
@@ -2279,7 +2240,6 @@ export type Calculation = {
 /**
  * A calculation shown next to each group name. Use `count` for a row count,
  * or give the resource ID of a property in the view's data source.
- *
  */
 export type GroupCalculation =
 	| {
@@ -2296,7 +2256,6 @@ export type GroupCalculation =
 /**
  * Property calculations in the group menu. The count limit only applies to
  * count operators.
- *
  */
 export type GroupPropertyCalculation<C = Calculation> = C extends {
 	propertyType: "status" | "location"
@@ -2582,33 +2541,6 @@ export type ChartViewSchema = BaseViewSchema & {
 }
 
 /**
- * A custom database view. Under development. Don't use for production workflows.
- */
-export type CustomViewSchema = Omit<
-	BaseViewSchema,
-	| "type"
-	| "sorts"
-	| "filters"
-	| "showPageIcon"
-	| "defaultTemplate"
-	| "openPagesIn"
-> & {
-	type: "custom"
-	/**
-	 * App custom block key. The key must contain at least one non-whitespace character.
-	 * Under development. Don't use for production workflows.
-	 * @matchesRegExp /\S/
-	 */
-	customBlockKey: string
-	sorts?: never
-	filters?: never
-	properties?: never
-	showPageIcon?: never
-	defaultTemplate?: never
-	openPagesIn?: never
-}
-
-/**
  * A property filter shared by dashboard views that use its data source.
  */
 export type DashboardPropertyFilter = PropertyFilterSchema<
@@ -2720,7 +2652,6 @@ export type ViewSchema =
 	| FeedViewSchema
 	| TimelineViewSchema
 	| ChartViewSchema
-	| CustomViewSchema
 	| DashboardViewSchema
 	| FormViewSchema
 
@@ -2837,10 +2768,6 @@ export type DatabaseIntent = {
 	  }
 )
 
-export type SpaceUserMember = {
-	role: "page_guest" | "restricted_member" | "member" | "owner"
-} & ({ userId: string } | { email: string })
-
 /**
  * Use `true` to turn a restriction on and `false` to turn it off.
  * Leave a key out to keep the saved value. Organization policy can lock these settings.
@@ -2872,11 +2799,6 @@ export type SpaceIntent = {
 	 * Icon for the space. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
 	 */
 	icon?: NotionAsCodeIcon
-	/**
-	 * Members to add when creating a workspace. CLI and REST apply don't create
-	 * workspaces in this beta, so they don't apply this field.
-	 */
-	members?: SpaceUserMember[]
 	settings?: SpaceSettings
 }
 
@@ -2973,7 +2895,6 @@ export type GroupHandle = {
  *   start: "2026-08-17T09:00:00",
  *   timeZone: "America/Los_Angeles",
  * }
- *
  */
 export type CustomAgentRecurrenceSchedule = (
 	| DatabaseRecurrenceSchedule
@@ -3345,7 +3266,6 @@ export type DatabaseAutomationHandle = {
  * Arguments for creating a custom agent.
  *
  * Custom agents are AI agents scoped to a Notion workspace.
- *
  */
 export type CustomAgentIntent = {
 	resourceId: ResourceId
@@ -3543,7 +3463,7 @@ export type DataSourceHandle<P extends PropertySchemaDefinition[]> = {
 		 * Requires `template: true`.
 		 */
 		recurrence?: DatabaseRecurrenceSchedule
-		/** Cover image. Use a URL in CLI and public API workflows. */
+		/** URL for a cover image. */
 		cover?: PageCoverReference
 		/** Grant workspace users or groups access to this row or template. */
 		permissions?: PageIntent["permissions"]
@@ -3655,7 +3575,6 @@ export type UserRefIntent = {
  * Intent for adding a view to a database.
  * Emitted separately from the database intent to allow streaming output
  * without needing to buffer views until the database is finalized.
- *
  */
 export type ViewIntent = {
 	/** The resourceId of the database to add the view to */
@@ -3665,26 +3584,8 @@ export type ViewIntent = {
 }
 
 /**
- * File attachment in the shared build output. The CLI and public API don't
- * apply this intent.
- *
- */
-export type FileAttachmentIntent = {
-	/** Resource ID of the file from the file manifest */
-	resourceId: ResourceId
-	/** Resource ID of the parent page to attach the file to */
-	parentResourceId: ResourceId
-	/**
-	 * Property name on the parent page to set the file as value.
-	 * Only applicable when the parent is a database page with a file property.
-	 */
-	propertyName?: string
-}
-
-/**
  * Discriminated union of all intent types for sandbox output.
  * Each intent includes a `type` discriminator and the corresponding args.
- *
  */
 export type NotionAsCodeIntent =
 	| ({ type: "space" } & SpaceIntent)
@@ -3694,7 +3595,6 @@ export type NotionAsCodeIntent =
 	| ({ type: "database_automation" } & DatabaseAutomationIntent)
 	| ({ type: "page" } & PageIntent)
 	| ({ type: "view" } & ViewIntent)
-	| ({ type: "file_attachment" } & FileAttachmentIntent)
 	| ({ type: "custom_agent" } & CustomAgentIntent)
 	| ({ type: "user_ref" } & UserRefIntent)
 

@@ -1,6 +1,5 @@
-// Copied from notion-next src/cli/notionAsCode/notion.ts, the runtime the
-// Notion as Code runner uses. Do not edit by hand; copy it again, with
-// types.d.ts from notionAsCodeTypes.generated.ts, when new helpers ship.
+// Based on notion-next src/cli/notionAsCode/notion.ts.
+// Keep app-only helpers out when syncing the public SDK.
 
 import type {
 	ChildDatabaseArgs,
@@ -13,7 +12,6 @@ import type {
 	DateCellOptions,
 	DateReminder,
 	DateTimeInput,
-	FileReference,
 	GroupHandle,
 	GroupIntent,
 	PageHandle,
@@ -255,11 +253,6 @@ export function customAgent(args: CustomAgentIntent): CustomAgentHandle {
 export function userRef(args: UserRefIntent): ResourceId<"user-ref"> {
 	intent({ type: "user_ref", ...args })
 	return args.resourceId
-}
-
-/** Creates a file reference for a file in the upload manifest. */
-export function file(resourceId: ResourceId): FileReference {
-	return { type: "file", resourceId }
 }
 
 /** Returns inline Notion Markdown for a title or text property. */
