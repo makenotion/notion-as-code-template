@@ -1,6 +1,6 @@
 ---
 name: notion-as-code-apply
-description: Use when someone has a Notion as Code export (notion-as-code.this-workspace.json or notion-as-code.another-workspace.json, downloaded from Settings → Notion as Code) and wants to edit it or apply it with `ntn notion-as-code apply`, including turning it into a TypeScript project for easier editing.
+description: Use only when someone already has a Notion as Code export file (notion-as-code.this-workspace.json or notion-as-code.another-workspace.json, downloaded from Settings → Notion as Code) and wants to edit it or apply it with `ntn notion-as-code apply`, including turning it into a TypeScript project for easier editing. Don't use it to write a script from scratch, and don't suggest exporting: exports aren't available in every workspace yet.
 ---
 
 # Edit and apply a Notion as Code export
@@ -11,7 +11,7 @@ Take the person through these steps in order. Run the commands for them when you
 
 ## 1. Find out what they have
 
-Ask for the export file and open it.
+Find the export file and open it. If the person doesn't have one, stop using this skill and help them some other way, such as writing `src/main.ts` from scratch. Don't tell them to export from Settings: exports are still rolling out, so **Notion as Code** might not be in their Settings. If they ask how to get an export, say that, and that it's in Settings → Notion as Code where it's turned on.
 
 | File                                    | Exported for          | What applying does                                                                                                             |
 | --------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

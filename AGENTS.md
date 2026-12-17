@@ -15,7 +15,8 @@ reject requests in some environments.
   `ntn notion-as-code apply` submits.
 - `.agents/skills/notion-as-code-apply/` is the skill for editing and applying
   an export from Settings → Notion as Code, including turning it into
-  `src/main.ts`. Follow its `SKILL.md` when someone brings an export file.
+  `src/main.ts`. Follow its `SKILL.md` only when someone already has an export
+  file. Exports aren't in every workspace yet, so don't suggest them otherwise.
 
 ## Authoring rules
 
