@@ -34,7 +34,7 @@ reject requests in some environments.
 - Every resource needs a stable, unique `resourceId`; re-applying the same
   state name updates the same records. Never change a `resourceId` after a
   successful apply.
-- Use exactly one workspace anchor per script: one `notion.space({...})` or
+- Use exactly one workspace anchor per script: one `notion.workspace({...})` or
   one shared teamspace-parent `resourceId`.
 - Page `content` and custom-agent `instructions` use Notion Markdown. The full
   reference is `NotionAsCodeMarkdownSpec` in `src/lib/types.d.ts`.
