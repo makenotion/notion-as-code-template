@@ -2772,7 +2772,7 @@ export type DatabaseIntent = {
  * Use `true` to turn a restriction on and `false` to turn it off.
  * Leave a key out to keep the saved value. Organization policy can lock these settings.
  */
-export type SpaceSettings = {
+export type WorkspaceSettings = {
 	/**
 	 * Blocks public forms, page links, and Notion Sites. Requires an Enterprise
 	 * workspace to turn on. Other public access blocks still apply.
@@ -2792,14 +2792,14 @@ export type SpaceSettings = {
  * resource ID to the selected workspace. In REST apply, supply the workspace
  * binding in `existingResources`.
  */
-export type SpaceIntent = {
+export type WorkspaceIntent = {
 	resourceId: ResourceId
 	name: string
 	/**
 	 * Icon for the space. Can be an emoji or a notion_icon (resolved by exact slug match or semantic search description).
 	 */
 	icon?: NotionAsCodeIcon
-	settings?: SpaceSettings
+	settings?: WorkspaceSettings
 }
 
 /**
@@ -3545,7 +3545,7 @@ export type TeamspaceHandle = {
 	addPage(args: ChildPageArgs): PageHandle
 }
 
-export type SpaceHandle = {
+export type WorkspaceHandle = {
 	resourceId: ResourceId
 	addTeamspace(args: Omit<TeamspaceIntent, "parent">): TeamspaceHandle
 	/** Add a private database to this workspace */
@@ -3588,7 +3588,7 @@ export type ViewIntent = {
  * Each intent includes a `type` discriminator and the corresponding args.
  */
 export type NotionAsCodeIntent =
-	| ({ type: "space" } & SpaceIntent)
+	| ({ type: "space" } & WorkspaceIntent)
 	| ({ type: "teamspace" } & TeamspaceIntent)
 	| ({ type: "group" } & GroupIntent)
 	| ({ type: "database" } & DatabaseIntent)

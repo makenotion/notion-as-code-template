@@ -21,8 +21,8 @@ import type {
 	PropertyTriggerCondition,
 	ResourceId,
 	ResourceOptions,
-	SpaceHandle,
-	SpaceIntent,
+	WorkspaceHandle,
+	WorkspaceIntent,
 	TeamspaceHandle,
 	TeamspaceIntent,
 	TextValue,
@@ -60,8 +60,8 @@ export function intent(value: unknown): void {
 	intentHandler(value)
 }
 
-/** Creates a new Notion workspace and returns a handle for adding resources. */
-export function space(args: SpaceIntent): SpaceHandle {
+/** Declares the target workspace and returns a handle for adding resources. In beta, apply binds it to an existing workspace. */
+export function workspace(args: WorkspaceIntent): WorkspaceHandle {
 	intent({ type: "space", ...args })
 	return {
 		resourceId: args.resourceId,
